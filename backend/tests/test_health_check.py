@@ -2,10 +2,11 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)
-
 
 def test_health_check():
-    res = client.get("/api/health-check")
+    with TestClient(app) as client:   # "with" runs the startup code (creates tables)
+        res = client.get("/api/health-check")
     assert res.status_code == 200
-    assert res.json()["status"] == "ok"
+    body = res.json()
+    assert body["status"] == "ok"
+    assert body["database"] == "ok"

@@ -1,0 +1,67 @@
+"""Database helpers: open the SQLite file and create the tables.
+
+How other code uses this:
+    from app.db import get_db
+    @app.get("/something")
+    def something(db = Depends(get_db)):
+        rows = db.execute("SELECT * FROM dealers").fetchall()
+"""
+import sqlite3
+from pathlib import Path
+
+from app import config
+
+SCHEMA_FILE = Path(__file__).with_name("schema.sql")
+
+# The tables schema.sql must create (used by the health check and tests).
+EXPECTED_TABLES = {
+    "dealers", "customers", "vehicles", "recalls",
+    "service_catalog", "vehicle_items", "skip_costs", "part_options",
+    "declines", "deferral_contracts", "bookings",
+    "outbox", "sessions", "app_clock",
+}
+
+
+def connect(db_path: Path | str | None = None) -> sqlite3.Connection:
+    """Open a connection. Rows behave like dicts: row["name"]."""
+    path = Path(db_path or config.DATABASE_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")   # SQLite needs this per connection
+    return conn
+
+
+def init_db(db_path: Path | str | None = None) -> None:
+    """Create any missing tables. Safe to run every time the server starts."""
+    with connect(db_path) as conn:
+        conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
+
+
+def drop_all(db_path: Path | str | None = None) -> None:
+    """Delete every table (used by Reset Demo before re-seeding)."""
+    with connect(db_path) as conn:
+        conn.execute("PRAGMA foreign_keys = OFF")
+        tables = [r["name"] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        )]
+        for name in tables:
+            conn.execute(f'DROP TABLE IF EXISTS "{name}"')
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
+def list_tables(conn: sqlite3.Connection) -> set[str]:
+    rows = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    )
+    return {r["name"] for r in rows}
+
+
+def get_db():
+    """FastAPI dependency: one connection per request, closed afterwards."""
+    conn = connect()
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
