@@ -26,6 +26,16 @@ SQLite, stored in `data/carcare.db`. The file is created automatically when the
 server starts, and is not committed to git. Delete it any time to start fresh.
 All tables are described in `app/schema.sql`.
 
+The first time the server starts, it loads the demo data from `app/seed.py`:
+Sarah Miller's 2020 Honda Accord (VIN `1HGCV1F37LA012345`), Apex Honda and
+Prime Honda, and about 90 days of past bookings, declines and deferral contracts.
+
+To reset everything back to the starting demo state:
+
+```bash
+python -m app.seed
+```
+
 ## Run the tests
 
 ```bash
@@ -42,6 +52,8 @@ backend/
     config.py    # settings read from .env
     schema.sql   # every database table, with comments
     db.py        # opens the SQLite file and creates the tables
+    seed.py      # demo data (Sarah, dealers, history)
+    vin.py       # VIN check-digit validation
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

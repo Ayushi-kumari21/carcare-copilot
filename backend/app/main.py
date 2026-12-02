@@ -11,12 +11,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
+from app.seed import seed_if_empty
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # On startup: make sure the database file and all tables exist.
+    # On startup: make sure the database file and all tables exist,
+    # and load the demo data the first time.
     init_db()
+    seed_if_empty()
     yield
 
 
