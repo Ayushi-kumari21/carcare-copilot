@@ -20,6 +20,12 @@ uvicorn app.main:app --reload
 - Interactive docs (try every endpoint in the browser): http://localhost:8000/docs
 - Quick check: http://localhost:8000/api/health-check should return `{"status": "ok"}`
 
+## Database
+
+SQLite, stored in `data/carcare.db`. The file is created automatically when the
+server starts, and is not committed to git. Delete it any time to start fresh.
+All tables are described in `app/schema.sql`.
+
 ## Run the tests
 
 ```bash
@@ -34,6 +40,8 @@ backend/
   app/
     main.py      # the FastAPI app and its endpoints
     config.py    # settings read from .env
+    schema.sql   # every database table, with comments
+    db.py        # opens the SQLite file and creates the tables
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

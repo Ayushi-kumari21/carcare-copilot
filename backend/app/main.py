@@ -4,15 +4,27 @@ Run it from the backend/ folder with:
     uvicorn app.main:app --reload
 Then open http://localhost:8000/docs to see and try every endpoint.
 """
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
+from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # On startup: make sure the database file and all tables exist.
+    init_db()
+    yield
+
 
 app = FastAPI(
     title="CarCare Copilot API",
     description="Honest car-care advice for owners, and decline intelligence for dealers.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # Let the React apps (customer app, dealer console) call this API from the browser.
@@ -26,6 +38,11 @@ app.add_middleware(
 
 
 @app.get("/api/health-check", tags=["system"])
-def health_check():
-    """Quick check that the server is running."""
-    return {"status": "ok", "service": "carcare-copilot-backend"}
+def health_check(db=Depends(get_db)):
+    """Quick check that the server and database are working."""
+    missing = sorted(EXPECTED_TABLES - list_tables(db))
+    return {
+        "status": "ok" if not missing else "degraded",
+        "service": "carcare-copilot-backend",
+        "database": "ok" if not missing else f"missing tables: {missing}",
+    }
