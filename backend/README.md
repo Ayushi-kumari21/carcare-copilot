@@ -1,0 +1,40 @@
+# CarCare Copilot: Backend
+
+FastAPI + SQLite API for the customer app and the dealer console.
+
+## Run it on your laptop
+
+Needs Python 3.10 or newer.
+
+```bash
+cd backend
+python -m venv .venv
+# Windows:      .venv\Scripts\activate
+# Mac / Linux:  source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # Windows: copy .env.example .env
+uvicorn app.main:app --reload
+```
+
+- API: http://localhost:8000
+- Interactive docs (try every endpoint in the browser): http://localhost:8000/docs
+- Quick check: http://localhost:8000/api/health-check should return `{"status": "ok"}`
+
+## Run the tests
+
+```bash
+cd backend
+pytest
+```
+
+## Folder layout
+
+```
+backend/
+  app/
+    main.py      # the FastAPI app and its endpoints
+    config.py    # settings read from .env
+  data/          # SQLite database file is created here (not committed)
+  tests/         # automated tests
+  .env.example   # copy to .env; never commit .env
+```
