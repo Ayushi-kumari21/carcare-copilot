@@ -36,6 +36,16 @@ To reset everything back to the starting demo state:
 python -m app.seed
 ```
 
+## Endpoints so far
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/health-check` | anyone | server + database status |
+| GET | `/api/vehicle/{vin}` | anyone | public specs + recalls (live NHTSA, or saved copy), `hasOwner`, masked email |
+
+Try Sarah's car: http://localhost:8000/api/vehicle/1HGCV1F37LA012345
+(`"source": "live"` means it came from NHTSA just now; `"cached"` means our saved copy.)
+
 ## Run the tests
 
 ```bash
@@ -54,6 +64,8 @@ backend/
     db.py        # opens the SQLite file and creates the tables
     seed.py      # demo data (Sarah, dealers, history)
     vin.py       # VIN check-digit validation
+    nhtsa.py     # NHTSA VIN decoder + recalls, with saved-copy fallback
+    privacy.py   # masks emails and phone numbers
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

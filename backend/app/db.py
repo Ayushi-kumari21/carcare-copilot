@@ -32,10 +32,21 @@ def connect(db_path: Path | str | None = None) -> sqlite3.Connection:
     return conn
 
 
+# Columns added after the first version of the schema. init_db adds them to
+# older database files, so nobody has to delete their local database.
+ADDED_COLUMNS = [
+    ("vehicles", "nhtsa_fetched_at", "TEXT"),
+]
+
+
 def init_db(db_path: Path | str | None = None) -> None:
-    """Create any missing tables. Safe to run every time the server starts."""
+    """Create any missing tables and columns. Safe to run every time the server starts."""
     with connect(db_path) as conn:
         conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
+        for table, column, col_type in ADDED_COLUMNS:
+            existing = {r["name"] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+            if column not in existing:
+                conn.execute(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {col_type}')
 
 
 def drop_all(db_path: Path | str | None = None) -> None:
