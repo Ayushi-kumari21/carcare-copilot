@@ -91,6 +91,7 @@ def lookup_vehicle(vin: str, db=Depends(get_db)):
         "plant": car["plant"],
         "recalls": [
             {"campaign": r["campaign"], "component": r["component"],
+             "headline": nhtsa.headline(r["summary"]),
              "summary": r["summary"], "remedy": r["remedy"]}
             for r in recalls
         ],

@@ -86,6 +86,22 @@ def fetch_recalls(year: int, make: str, model: str) -> list[dict]:
     ]
 
 
+def headline(summary: str | None) -> str | None:
+    """A short one-line version of a recall summary, for small screens.
+
+    NHTSA summaries usually start with a long list of affected models
+    ("Honda ... is recalling certain 2018-2020 Accord ... vehicles."), then say what's wrong.
+    We drop that first sentence and keep the next one.
+    """
+    if not summary:
+        return summary
+    sentences = [x.strip() for x in summary.replace("  ", " ").split(". ") if x.strip()]
+    if len(sentences) > 1 and "is recalling" in sentences[0]:
+        sentences = sentences[1:]
+    first = sentences[0]
+    return first if first.endswith(".") else first + "."
+
+
 # ---------- the saved copy ----------
 
 def _save(db: sqlite3.Connection, vin: str, specs: dict, recalls: list[dict], now: datetime) -> None:

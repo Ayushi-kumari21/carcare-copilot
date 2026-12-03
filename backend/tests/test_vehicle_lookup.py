@@ -42,7 +42,7 @@ def test_live_lookup_returns_public_data(client, nhtsa_online):
     body = client.get(f"/api/vehicle/{SARAH_VIN}").json()
     assert body["source"] == "live"
     assert (body["year"], body["make"], body["model"]) == (2020, "Honda", "Accord")
-    assert body["trim"] == "EX"                      # kept from our data when NHTSA has none
+    assert body["trim"] == "Sport"                   # kept from our data when NHTSA has none
     assert body["recalls"][0]["campaign"] == "20V000000"
     assert body["hasOwner"] is True
     assert body["maskedEmail"] == "s***@example.com"
@@ -59,7 +59,9 @@ def test_falls_back_to_saved_copy_when_nhtsa_is_down(client, nhtsa_offline):
     body = client.get(f"/api/vehicle/{SARAH_VIN}").json()
     assert body["source"] == "cached"
     assert body["model"] == "Accord"
-    assert body["recalls"][0]["campaign"] == "SAMPLE-001"
+    campaigns = [r["campaign"] for r in body["recalls"]]
+    assert campaigns == ["20V771000", "21V215000", "23V858000", "24V064000", "26V332000"]
+    assert body["trim"] == "Sport"
 
 
 def test_second_lookup_uses_saved_copy(client, nhtsa_online):
@@ -159,3 +161,16 @@ def test_after_a_failure_saved_copy_is_used_without_waiting(client, monkeypatch)
     client.get(f"/api/vehicle/{SARAH_VIN}")
     client.get(f"/api/vehicle/{SARAH_VIN}")
     assert len(calls) == 1          # second request didn't wait on NHTSA again
+
+
+def test_headline_drops_the_model_list():
+    summary = ("Honda (American Honda Motor Co.) is recalling certain 2019-2020 Honda Accord, "
+               "Civic Hatchback, and 2018-2019 CR-V vehicles.  The low-pressure fuel pump inside "
+               "the fuel tank may fail.")
+    assert nhtsa.headline(summary) == "The low-pressure fuel pump inside the fuel tank may fail."
+    assert nhtsa.headline("Short text already.") == "Short text already."
+
+
+def test_recalls_include_headline(client, nhtsa_offline):
+    recall = client.get(f"/api/vehicle/{SARAH_VIN}").json()["recalls"][1]
+    assert recall["headline"] == "The low-pressure fuel pump inside the fuel tank may fail."
