@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS part_options (
     price       INTEGER NOT NULL,
     warranty    TEXT,
     note        TEXT,
-    sort_order  INTEGER NOT NULL DEFAULT 0,
+    sort_order  INTEGER NOT NULL DEFAULT 0,   -- quality rank: 0 = best quality
     UNIQUE (item_id, option_key)
 );
 
