@@ -112,3 +112,16 @@ def test_reset_puts_everything_back(client, h):
     h2 = {"Authorization": f"Bearer {t}"}
     assert client.get(f"{URL}/owner", headers=h2).json()["odometer"] == 48230
     assert client.get(f"{URL}/deferrals", headers=h2).json() == []
+
+
+def test_other_customers_come_back_after_reminders(client):
+    before = client.get("/api/dealer/honesty", params={"store": "all"}).json()
+    r = simulate(client, 45)
+    assert r["otherCustomersCameBack"] > 0
+    after = client.get("/api/dealer/honesty", params={"store": "all"}).json()
+    assert after["cameBack"] == before["cameBack"] + r["otherCustomersCameBack"]
+    # Same result every run.
+    client.post("/api/demo/reset")
+    from app.seed import reset
+    reset(today=date(2026, 12, 2))
+    assert simulate(client, 45)["otherCustomersCameBack"] == r["otherCustomersCameBack"]

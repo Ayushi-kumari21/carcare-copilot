@@ -62,6 +62,13 @@ python -m app.seed
 | GET | `/api/demo/clock` | public | the app's own date |
 | POST | `/api/demo/simulate-time` | public | jump `{"days": 45}` ahead: promises expire, reminders sent |
 | POST | `/api/demo/reset` | public | rebuild the demo with today's date (everyone logged out) |
+| GET | `/api/dealer/stores` | dealer | options for the store switcher |
+| GET | `/api/dealer/summary?store=apex` | dealer | big numbers: bookings, money recovered, honesty score |
+| GET | `/api/dealer/bookings?store=apex` | dealer | booking inbox, upcoming first |
+| GET | `/api/dealer/declines?store=apex` | dealer | why customers said "Not now" (for charts) |
+| GET | `/api/dealer/honesty?store=apex` | dealer | honesty score |
+| GET | `/api/dealer/promises?store=apex` | dealer | active "safe until" promises, soonest first |
+| GET | `/api/dealer/roi-defaults?store=apex` | dealer | starting values for the ROI calculator |
 
 **Private endpoints** need the header `Authorization: Bearer <token>`.
 On http://localhost:8000/docs: run `verify-otp` with code `1234`, copy the token,
@@ -97,6 +104,7 @@ backend/
     deferrals.py   # "Not now": declines and deferral contracts
     bookings.py    # time slots, booking, cancelling, outbox
     demo.py        # Simulate Time and Reset Demo
+    dealer.py      # dealer console data (store = apex, prime or all)
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env
