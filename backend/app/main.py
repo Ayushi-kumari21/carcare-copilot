@@ -6,13 +6,14 @@ Then open http://localhost:8000/docs to see and try every endpoint.
 """
 from contextlib import asynccontextmanager
 from datetime import date, datetime
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, health_card, nhtsa
+from app import auth, deferrals, health_card, nhtsa
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -297,3 +298,35 @@ def item_budget_options(
     if result is None:
         raise HTTPException(404, "This car has no such service item.")
     return result
+
+
+# ---------- Step 8: "Not now" -> decline + deferral contract ----------
+
+class DeclineIn(BaseModel):
+    reason: Literal["cost", "trust", "time"] = Field(
+        description="cost = Too costly, trust = Not sure it's needed, time = Bad timing")
+
+
+@app.post("/api/vehicle/{vin}/items/{item_id}/decline", status_code=201, tags=["private"])
+def decline_item(vin: str, item_id: str, body: DeclineIn, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Customer tapped "Not now": save why, create a "safe until" contract, and answer with a matching fix.
+    Locked safety items are refused (409)."""
+    try:
+        return deferrals.decline(db, session["vin"], item_id, body.reason)
+    except deferrals.DeferError as e:
+        raise HTTPException(e.status, e.message)
+
+
+@app.get("/api/vehicle/{vin}/deferrals", tags=["private"])
+def list_deferrals(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Everything this car's owner has put off, active ones first."""
+    return deferrals.list_contracts(db, session["vin"])
+
+
+@app.delete("/api/vehicle/{vin}/deferrals/{contract_id}", tags=["private"])
+def cancel_deferral(vin: str, contract_id: int, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Customer changed their mind: cancel the contract, the item goes back to normal."""
+    try:
+        return deferrals.cancel(db, session["vin"], contract_id)
+    except deferrals.DeferError as e:
+        raise HTTPException(e.status, e.message)

@@ -51,6 +51,9 @@ python -m app.seed
 | PUT | `/api/vehicle/{vin}/service-center` | owner (token) | change preferred service center (history kept) |
 | GET | `/api/vehicle/{vin}/health` | owner (token) | health card: urgency, safety lock, cost of skipping, options |
 | GET | `/api/vehicle/{vin}/items/{item_id}/options?budget=200` | owner (token) | budget-smart options with an honest pick |
+| POST | `/api/vehicle/{vin}/items/{item_id}/decline` | owner (token) | "Not now": save the reason, create a "safe until" contract |
+| GET | `/api/vehicle/{vin}/deferrals` | owner (token) | everything the owner has put off |
+| DELETE | `/api/vehicle/{vin}/deferrals/{id}` | owner (token) | cancel a deferral |
 
 **Private endpoints** need the header `Authorization: Bearer <token>`.
 On http://localhost:8000/docs: run `verify-otp` with code `1234`, copy the token,
@@ -83,6 +86,7 @@ backend/
     schedule.py  # starting service items for a newly registered car
     health.py    # urgency rules + safety lock (calculated, never stored)
     health_card.py # builds the health card and budget options
+    deferrals.py   # "Not now": declines and deferral contracts
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env
