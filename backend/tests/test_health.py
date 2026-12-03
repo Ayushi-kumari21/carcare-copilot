@@ -159,10 +159,21 @@ def test_budget_too_low_for_deferrable_item_offers_defer(client):
     assert "safely defer" in body["recommendation"]
 
 
-def test_options_without_budget(client):
-    body = options(client, "oil").json()
+def test_options_without_budget_show_everything_with_labels(client):
+    body = options(client, "brakes").json()
     assert body["budget"] is None
-    assert all(o["withinBudget"] for o in body["options"])
+    assert body["priceRange"] == {"from": 169, "to": 289, "text": "From $169 to $289"}
+    assert not any(o["recommended"] for o in body["options"])
+    assert body["recommendation"].startswith("Prices start at $169.")
+    tags = {o["id"]: o["tags"] for o in body["options"]}
+    assert tags == {"oem": ["Best quality"], "after": [], "value": ["Lowest price"]}
+
+
+def test_health_items_show_price_range(client):
+    brakes = by_id(get_card(client))["brakes"]
+    assert brakes["priceRange"]["text"] == "From $169 to $289"
+    assert brakes["options"][0]["bestQuality"] is True
+    assert brakes["options"][-1]["lowestPrice"] is True
 
 
 def test_options_unknown_item(client):
@@ -189,3 +200,4 @@ def test_urgency_rules(days, safety, expected):
 ])
 def test_lock_rule(days, safety, locked):
     assert health.is_locked(days, safety) is locked
+

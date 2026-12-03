@@ -102,7 +102,7 @@ SKIP_COSTS = {
               6: (45, 60, "Musty smell, weaker A/C.")},
 }
 
-# Budget options: item -> [(option_key, label, price, warranty, note)]
+# Budget options: item -> [(option_key, label, price, warranty, note)], best quality first.
 OPTIONS = {
     "brakes": [("oem", "OEM Honda pads", 289, "12 mo / 12k mi", "Factory fit and feel."),
                ("after", "Premium aftermarket", 219, "24 mo / 24k mi", "Ceramic, low dust."),

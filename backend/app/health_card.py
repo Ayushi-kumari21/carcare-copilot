@@ -28,9 +28,30 @@ def _costs(db, item_id):
 
 
 def _options(db, item_id):
+    """All options, best quality first, labelled so customers can compare without knowing prices."""
     rows = db.execute("SELECT * FROM part_options WHERE item_id = ? ORDER BY sort_order", (item_id,)).fetchall()
-    return [{"id": r["option_key"], "label": r["label"], "partsType": r["parts_type"], "price": r["price"],
-             "warranty": r["warranty"], "note": r["note"]} for r in rows]
+    if not rows:
+        return []
+    cheapest = min(r["price"] for r in rows)
+    options = []
+    for n, r in enumerate(rows):
+        tags = []
+        if n == 0 and len(rows) > 1:
+            tags.append("Best quality")
+        if r["price"] == cheapest and len(rows) > 1:
+            tags.append("Lowest price")
+        options.append({"id": r["option_key"], "label": r["label"], "partsType": r["parts_type"],
+                        "price": r["price"], "warranty": r["warranty"], "note": r["note"],
+                        "bestQuality": "Best quality" in tags,
+                        "lowestPrice": "Lowest price" in tags, "tags": tags})
+    return options
+
+
+def _price_range(options):
+    if not options:
+        return None
+    lo, hi = min(o["price"] for o in options), max(o["price"] for o in options)
+    return {"from": lo, "to": hi, "text": f"${lo}" if lo == hi else f"From ${lo} to ${hi}"}
 
 
 def _status(db, vin, item_id):
@@ -71,7 +92,8 @@ def item_view(db, car, row, on: date) -> dict:
         "status": status,
         "costNow": cost_now,
         "skipCost": skip,
-        "options": _options(db, row["item_id"]),
+        "options": (opts := _options(db, row["item_id"])),
+        "priceRange": _price_range(opts),
     }
 
 
@@ -127,9 +149,16 @@ def budget_options(db: sqlite3.Connection, vin: str, item_id: str, budget: int |
         o["overBudgetBy"] = 0 if o["withinBudget"] else o["price"] - budget
 
     fits = [o for o in options if o["withinBudget"]]
+    price_range = _price_range(options)
     if budget is None:
-        pick, note = options[0], "Our usual recommendation."
-    elif fits:
+        # No budget yet: show everything with labels and let the customer choose.
+        for o in options:
+            o["recommended"] = False
+        return {"itemId": item_id, "name": item["name"], "budget": None, "locked": item["locked"],
+                "canDefer": item["canDefer"], "priceRange": price_range, "options": options,
+                "recommendation": f"Prices start at ${price_range['from']}. Pick what suits you, "
+                                  "or tell us your budget and we'll suggest the best fit."}
+    if fits:
         # Best option that fits: the most complete one within the budget.
         pick = max(fits, key=lambda o: o["price"])
         note = f"{pick['label']} fits your ${budget} budget."
@@ -146,4 +175,4 @@ def budget_options(db: sqlite3.Connection, vin: str, item_id: str, budget: int |
     for o in options:
         o["recommended"] = o is pick
     return {"itemId": item_id, "name": item["name"], "budget": budget, "locked": item["locked"],
-            "canDefer": item["canDefer"], "options": options, "recommendation": note}
+            "canDefer": item["canDefer"], "priceRange": price_range, "options": options, "recommendation": note}
