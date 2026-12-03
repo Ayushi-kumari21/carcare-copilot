@@ -43,6 +43,11 @@ ADDED_COLUMNS = [
 def init_db(db_path: Path | str | None = None) -> None:
     """Create any missing tables and columns. Safe to run every time the server starts."""
     with connect(db_path) as conn:
+        # Before per-dealer prices, part_options had no dealer_id. It only holds the
+        # price list, so drop the old table; seed_if_empty refills it.
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(part_options)")}
+        if cols and "dealer_id" not in cols:
+            conn.execute("DROP TABLE part_options")
         conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
         for table, column, col_type in ADDED_COLUMNS:
             existing = {r["name"] for r in conn.execute(f'PRAGMA table_info("{table}")')}

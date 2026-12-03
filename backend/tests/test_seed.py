@@ -46,7 +46,8 @@ def test_sarah_has_five_items_and_brakes_are_safety(db):
 def test_prices_match_customer_app(db):
     assert one(db, "SELECT cost_min FROM skip_costs WHERE item_id='brakes' AND months=0") == 289
     assert one(db, "SELECT cost_max FROM skip_costs WHERE item_id='brakes' AND months=6") == 1100
-    assert one(db, "SELECT COUNT(*) FROM part_options WHERE item_id='brakes'") == 3
+    assert one(db, "SELECT COUNT(*) FROM part_options WHERE item_id='brakes' AND dealer_id='apex'") == 3
+    assert one(db, "SELECT COUNT(*) FROM part_options WHERE item_id='brakes' AND dealer_id='prime'") == 3
     for item in ("brakes", "oil", "tires", "cabin", "battery"):
         assert one(db, "SELECT COUNT(*) FROM skip_costs WHERE item_id=?", item) == 4
 
