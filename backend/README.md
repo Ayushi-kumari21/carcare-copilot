@@ -59,6 +59,9 @@ python -m app.seed
 | GET | `/api/vehicle/{vin}/bookings` | owner (token) | the owner's bookings |
 | DELETE | `/api/vehicle/{vin}/bookings/{id}` | owner (token) | cancel a booking |
 | GET | `/api/vehicle/{vin}/outbox` | owner (token) | every email/SMS sent to the owner |
+| GET | `/api/demo/clock` | public | the app's own date |
+| POST | `/api/demo/simulate-time` | public | jump `{"days": 45}` ahead: promises expire, reminders sent |
+| POST | `/api/demo/reset` | public | rebuild the demo with today's date (everyone logged out) |
 
 **Private endpoints** need the header `Authorization: Bearer <token>`.
 On http://localhost:8000/docs: run `verify-otp` with code `1234`, copy the token,
@@ -93,6 +96,7 @@ backend/
     health_card.py # builds the health card and budget options
     deferrals.py   # "Not now": declines and deferral contracts
     bookings.py    # time slots, booking, cancelling, outbox
+    demo.py        # Simulate Time and Reset Demo
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

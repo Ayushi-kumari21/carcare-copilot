@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, bookings, deferrals, health_card, nhtsa
+from app import auth, bookings, deferrals, demo, health_card, nhtsa
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -381,3 +381,28 @@ def cancel_booking(vin: str, booking_id: str, session=Depends(auth.require_owner
 def owner_outbox(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
     """Every email and SMS sent to this owner, newest first (shown on screen in the demo)."""
     return bookings.outbox(db, session["vin"])
+
+
+
+# ---------- Step 10: demo controls ----------
+
+class SimulateIn(BaseModel):
+    days: int = Field(default=45, ge=1, le=365)
+
+
+@app.get("/api/demo/clock", tags=["demo"])
+def demo_clock(db=Depends(get_db)):
+    """The app's own date (moves with Simulate Time; real time is untouched)."""
+    return demo.clock(db)
+
+
+@app.post("/api/demo/simulate-time", tags=["demo"])
+def simulate_time(body: SimulateIn = SimulateIn(), db=Depends(get_db)):
+    """Jump N days ahead: cars drive, promises expire and send reminders, past bookings complete."""
+    return demo.simulate(db, body.days)
+
+
+@app.post("/api/demo/reset", tags=["demo"])
+def reset_demo():
+    """Put the whole demo back to the start, dated today. Everyone has to log in again."""
+    return demo.reset_demo()
