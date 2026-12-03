@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, deferrals, health_card, nhtsa
+from app import auth, bookings, deferrals, health_card, nhtsa
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -330,3 +330,54 @@ def cancel_deferral(vin: str, contract_id: int, session=Depends(auth.require_own
         return deferrals.cancel(db, session["vin"], contract_id)
     except deferrals.DeferError as e:
         raise HTTPException(e.status, e.message)
+
+
+
+# ---------- Step 9: one-tap booking and the outbox ----------
+
+class BookingItemIn(BaseModel):
+    itemId: str
+    optionId: str | None = Field(default=None, description="e.g. 'oem', 'after', 'value'. Empty = best quality.")
+
+
+class BookingIn(BaseModel):
+    slot: str = Field(description="A slot id from GET /slots, e.g. 2026-12-04T09:00")
+    items: list[BookingItemIn] = Field(min_length=1, max_length=10)
+
+
+def _booking_call(fn, *args):
+    try:
+        return fn(*args)
+    except bookings.BookingError as e:
+        raise HTTPException(e.status, e.message)
+
+
+@app.get("/api/vehicle/{vin}/slots", tags=["private"])
+def booking_slots(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Free times at the owner's service center for the next 7 open days (closed Sundays)."""
+    return bookings.free_slots(db, session["vin"])
+
+
+@app.post("/api/vehicle/{vin}/bookings", status_code=201, tags=["private"])
+def create_booking(vin: str, body: BookingIn, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Book items into a slot. Prices come from the dealer's price list. Items the owner had put off
+    turn their promise into 'converted' (and the decline into 'recovered')."""
+    return _booking_call(bookings.book, db, session["vin"], body.slot, [i.model_dump() for i in body.items])
+
+
+@app.get("/api/vehicle/{vin}/bookings", tags=["private"])
+def list_bookings(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """The owner's bookings, upcoming first."""
+    return bookings.list_bookings(db, session["vin"])
+
+
+@app.delete("/api/vehicle/{vin}/bookings/{booking_id}", tags=["private"])
+def cancel_booking(vin: str, booking_id: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Cancel a confirmed booking. Frees the slot and undoes 'came back'."""
+    return _booking_call(bookings.cancel, db, session["vin"], booking_id)
+
+
+@app.get("/api/vehicle/{vin}/outbox", tags=["private"])
+def owner_outbox(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Every email and SMS sent to this owner, newest first (shown on screen in the demo)."""
+    return bookings.outbox(db, session["vin"])

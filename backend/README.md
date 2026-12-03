@@ -54,6 +54,11 @@ python -m app.seed
 | POST | `/api/vehicle/{vin}/items/{item_id}/decline` | owner (token) | "Not now": save the reason, create a "safe until" contract |
 | GET | `/api/vehicle/{vin}/deferrals` | owner (token) | everything the owner has put off |
 | DELETE | `/api/vehicle/{vin}/deferrals/{id}` | owner (token) | cancel a deferral |
+| GET | `/api/vehicle/{vin}/slots` | owner (token) | free times at the chosen service center (next 7 open days) |
+| POST | `/api/vehicle/{vin}/bookings` | owner (token) | book items into a slot; keeps "Not now" promises |
+| GET | `/api/vehicle/{vin}/bookings` | owner (token) | the owner's bookings |
+| DELETE | `/api/vehicle/{vin}/bookings/{id}` | owner (token) | cancel a booking |
+| GET | `/api/vehicle/{vin}/outbox` | owner (token) | every email/SMS sent to the owner |
 
 **Private endpoints** need the header `Authorization: Bearer <token>`.
 On http://localhost:8000/docs: run `verify-otp` with code `1234`, copy the token,
@@ -87,6 +92,7 @@ backend/
     health.py    # urgency rules + safety lock (calculated, never stored)
     health_card.py # builds the health card and budget options
     deferrals.py   # "Not now": declines and deferral contracts
+    bookings.py    # time slots, booking, cancelling, outbox
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env
