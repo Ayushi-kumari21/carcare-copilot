@@ -111,8 +111,10 @@ CREATE TABLE IF NOT EXISTS skip_costs (
 );
 
 -- Budget-smart options: OEM vs aftermarket tiers for each service.
+-- Each dealer has its own price list (in production: the dealer's menu pricing in Tekion).
 CREATE TABLE IF NOT EXISTS part_options (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    dealer_id   TEXT NOT NULL REFERENCES dealers(id),
     item_id     TEXT NOT NULL REFERENCES service_catalog(id),
     option_key  TEXT NOT NULL,           -- 'oem', 'after', 'value' (matches the app)
     label       TEXT NOT NULL,
@@ -121,7 +123,7 @@ CREATE TABLE IF NOT EXISTS part_options (
     warranty    TEXT,
     note        TEXT,
     sort_order  INTEGER NOT NULL DEFAULT 0,   -- quality rank: 0 = best quality
-    UNIQUE (item_id, option_key)
+    UNIQUE (dealer_id, item_id, option_key)
 );
 
 -- =========================================================

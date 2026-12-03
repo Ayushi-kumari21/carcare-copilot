@@ -201,3 +201,40 @@ def test_urgency_rules(days, safety, expected):
 def test_lock_rule(days, safety, locked):
     assert health.is_locked(days, safety) is locked
 
+
+
+
+# ---------- each dealer has its own prices ----------
+
+def test_prices_follow_the_chosen_service_center(client):
+    t = token(client)
+    h = {"Authorization": f"Bearer {t}"}
+    apex = by_id(client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=h).json())["brakes"]
+    assert [o["price"] for o in apex["options"]] == [289, 219, 169]
+    assert apex["costNow"] == 289
+
+    client.put(f"/api/vehicle/{SARAH_VIN}/service-center", json={"dealerId": "prime"}, headers=h)
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=h).json()
+    prime = by_id(card)["brakes"]
+    assert card["serviceCenter"]["name"] == "Prime Honda"
+    assert [o["price"] for o in prime["options"]] == [269, 205, 159]
+    assert prime["costNow"] == 269
+    assert prime["priceRange"]["text"] == "From $159 to $269"
+    opts = client.get(f"/api/vehicle/{SARAH_VIN}/items/brakes/options?budget=200", headers=h).json()
+    assert opts["recommendation"] == "Value pads fits your $200 budget. OEM Honda pads would cost $110 more."
+
+
+def test_old_database_gets_per_dealer_prices(tmp_path):
+    """A database made before per-dealer prices is upgraded when the server starts."""
+    from app.db import init_db
+    from app.seed import reset, seed_if_empty
+    path = tmp_path / "old.db"
+    reset(path, date(2026, 12, 2))
+    with connect(path) as db:
+        db.execute("DROP TABLE part_options")
+        db.execute("""CREATE TABLE part_options (id INTEGER PRIMARY KEY, item_id TEXT, option_key TEXT,
+                      label TEXT, parts_type TEXT, price INTEGER, warranty TEXT, note TEXT, sort_order INTEGER)""")
+    init_db(path)
+    seed_if_empty(path)
+    with connect(path) as db:
+        assert db.execute("SELECT COUNT(*) FROM part_options WHERE dealer_id='prime'").fetchone()[0] == 12

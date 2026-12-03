@@ -10,8 +10,8 @@ from datetime import date
 from app import health, nhtsa
 from app.privacy import mask_email, mask_phone
 
-COST_NOTE = ("Sample prices for the prototype. In production these ranges come from the "
-             "dealer's own repair-order history.")
+COST_NOTE = ("Sample prices for the prototype. In production, prices come from the dealer's "
+             "price list and repair-order history.")
 
 
 def today(db: sqlite3.Connection) -> date:
@@ -27,9 +27,16 @@ def _costs(db, item_id):
     return now, skip
 
 
-def _options(db, item_id):
-    """All options, best quality first, labelled so customers can compare without knowing prices."""
-    rows = db.execute("SELECT * FROM part_options WHERE item_id = ? ORDER BY sort_order", (item_id,)).fetchall()
+def dealer_of(db, vin) -> str:
+    """The car owner's chosen service center; its price list is the one we show."""
+    return db.execute("SELECT c.dealer_id FROM vehicles v JOIN customers c ON c.id = v.customer_id "
+                      "WHERE v.vin = ?", (vin,)).fetchone()["dealer_id"]
+
+
+def _options(db, dealer_id, item_id):
+    """All options at this dealer, best quality first, labelled so customers can compare."""
+    rows = db.execute("SELECT * FROM part_options WHERE dealer_id = ? AND item_id = ? ORDER BY sort_order",
+                      (dealer_id, item_id)).fetchall()
     if not rows:
         return []
     cheapest = min(r["price"] for r in rows)
@@ -74,6 +81,9 @@ def item_view(db, car, row, on: date) -> dict:
     locked = health.is_locked(d.days_left, row["is_safety"])
     status = _status(db, car["vin"], row["item_id"])
     cost_now, skip = _costs(db, row["item_id"])
+    opts = _options(db, dealer_of(db, car["vin"]), row["item_id"])
+    if opts:
+        cost_now = opts[0]["price"]       # today's price at the chosen dealer
     return {
         "id": row["item_id"],
         "name": row["name"],
@@ -92,7 +102,7 @@ def item_view(db, car, row, on: date) -> dict:
         "status": status,
         "costNow": cost_now,
         "skipCost": skip,
-        "options": (opts := _options(db, row["item_id"])),
+        "options": opts,
         "priceRange": _price_range(opts),
     }
 

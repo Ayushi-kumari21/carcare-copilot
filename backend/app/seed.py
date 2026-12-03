@@ -103,6 +103,7 @@ SKIP_COSTS = {
 }
 
 # Budget options: item -> [(option_key, label, price, warranty, note)], best quality first.
+# These are Apex Honda's prices. Prime Honda has its own list below.
 OPTIONS = {
     "brakes": [("oem", "OEM Honda pads", 289, "12 mo / 12k mi", "Factory fit and feel."),
                ("after", "Premium aftermarket", 219, "24 mo / 24k mi", "Ceramic, low dust."),
@@ -117,6 +118,37 @@ OPTIONS = {
     "cabin": [("oem", "Honda filter", 45, "—", "Installed by dealer."),
               ("value", "Aftermarket filter", 29, "—", "Same fit.")],
 }
+
+# Prime Honda's price list: same parts, its own prices (lower labor rate, a bit farther away).
+PRIME_PRICES = {
+    "brakes": {"oem": 269, "after": 205, "value": 159},
+    "oil": {"oem": 79, "after": 69},
+    "tires": {"oem": 49, "value": 35},
+    "battery": {"oem": 199, "after": 179, "value": 135},
+    "cabin": {"oem": 39, "value": 25},
+}
+
+
+def price_lists():
+    """dealer_id -> item -> options, for every dealer."""
+    prime = {item: [(k, label, PRIME_PRICES[item][k], w, note) for k, label, _, w, note in opts]
+             for item, opts in OPTIONS.items()}
+    return {"apex": OPTIONS, "prime": prime}
+
+
+def seed_options(conn) -> None:
+    existing = {r[0] for r in conn.execute("SELECT id FROM dealers")}
+    for dealer_id, lists in price_lists().items():
+        if dealer_id not in existing:
+            continue
+        for item_id, opts in lists.items():
+            for order, (key, label, price, warranty, note) in enumerate(opts):
+                conn.execute(
+                    "INSERT INTO part_options (dealer_id, item_id, option_key, label, parts_type, price, "
+                    "warranty, note, sort_order) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (dealer_id, item_id, key, label, "OEM" if key == "oem" else "Aftermarket",
+                     price, warranty, note, order))
+
 
 # Typical price of each service, used for background history values.
 BACKGROUND_PRICES = {
@@ -170,12 +202,7 @@ def seed(conn, today: date | None = None) -> None:
         for months, (lo, hi, risk) in by_month.items():
             conn.execute("INSERT INTO skip_costs (item_id, months, cost_min, cost_max, risk) "
                          "VALUES (?,?,?,?,?)", (item_id, months, lo, hi, risk))
-    for item_id, opts in OPTIONS.items():
-        for order, (key, label, price, warranty, note) in enumerate(opts):
-            conn.execute(
-                "INSERT INTO part_options (item_id, option_key, label, parts_type, price, warranty, note, sort_order) "
-                "VALUES (?,?,?,?,?,?,?,?)",
-                (item_id, key, label, "OEM" if key == "oem" else "Aftermarket", price, warranty, note, order))
+    seed_options(conn)
 
     # ---- Sarah ----
     sarah_email = os.getenv("DEMO_EMAIL") or "sarah.demo@example.com"
@@ -330,6 +357,8 @@ def seed_if_empty(db_path=None, today: date | None = None) -> bool:
         if conn.execute("SELECT COUNT(*) FROM dealers").fetchone()[0] == 0:
             seed(conn, today)
             return True
+        if conn.execute("SELECT COUNT(*) FROM part_options").fetchone()[0] == 0:
+            seed_options(conn)          # price list was rebuilt by init_db
     return False
 
 
