@@ -4,17 +4,17 @@
 import {
   publicCars, privateCars, DEMO_OTP, serviceCenters, warningLightSamples,
 } from './mockData'
-
+ 
 // Set VITE_USE_MOCK=true in customer-app/.env to use fake data without the backend.
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-
+ 
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms))
-
+ 
 function getToken() {
   return sessionStorage.getItem('otpToken')
 }
-
+ 
 async function http(path, options = {}) {
   const res = await fetch(API_BASE + path, {
     ...options,
@@ -42,7 +42,7 @@ async function http(path, options = {}) {
   }
   return res.json()
 }
-
+ 
 // ---------- Public ----------
 export async function lookupVin(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}`)
@@ -55,7 +55,7 @@ export async function lookupVin(vin) {
     engine: '2.5L I4', bodyClass: 'Sedan', plant: '—', recalls: [], hasOwner: false,
   }
 }
-
+ 
 // ---------- Unlock ----------
 // Sends the code to the owner's email (it also appears in the outbox).
 export async function sendOtp(vin) {
@@ -65,7 +65,7 @@ export async function sendOtp(vin) {
   addMockMessage(vin, 'email', sentTo, 'Your CarCare Copilot code', `Your code is ${DEMO_OTP}.`, 'otp')
   return { sentTo, demoCode: DEMO_OTP }
 }
-
+ 
 // Returns { token, expiresAt }. 401 = wrong code, 429 = too many tries (locked 5 min).
 export async function verifyOtp(vin, code) {
   if (!USE_MOCK) return http('/api/auth/verify-otp', { method: 'POST', body: JSON.stringify({ vin, code }) })
@@ -73,7 +73,7 @@ export async function verifyOtp(vin, code) {
   if (code !== DEMO_OTP) throw new Error('Wrong code. Try 1234 for the demo.')
   return { token: 'demo-token-' + vin, expiresAt: new Date(Date.now() + 3600e3).toISOString() }
 }
-
+ 
 // form = { name, email, phone? }. Service center defaults to Apex Honda; change it in the app. 409 if the car already has an owner.
 export async function signup(vin, form) {
   if (!USE_MOCK) return http('/api/auth/signup', { method: 'POST', body: JSON.stringify({ vin, ...form }) })
@@ -83,7 +83,7 @@ export async function signup(vin, form) {
   addMockMessage(vin, 'email', maskedEmail, 'Your CarCare Copilot code', `Your code is ${DEMO_OTP}.`, 'otp')
   return { maskedEmail, otpSent: true, demoCode: DEMO_OTP }
 }
-
+ 
 // ---------- Private (needs OTP token) ----------
 export async function getOwner(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/owner`)
@@ -94,11 +94,11 @@ export async function getOwner(vin) {
   const center = serviceCenters.find((c) => c.id === (mockCenter[vin] || 'apex'))
   return { ...car.owner, serviceCenter: { id: center.id, name: center.name }, ...reading }
 }
-
+ 
 // Mock-only memory of mileage readings and chosen service center, per VIN.
 const mockOdometer = {}
 const mockCenter = {}
-
+ 
 // Mock-only: each service center has its own prices. mockData.js holds Apex Honda's.
 const PRIME_PRICES = {
   brakes: { oem: 269, after: 205, value: 159 },
@@ -106,14 +106,14 @@ const PRIME_PRICES = {
   tires: { oem: 49, value: 35 },
   cabin: { oem: 39, value: 25 },
 }
-
+ 
 // Returns the item with prices from the owner's chosen center. costNow = top option price.
 function pricedItem(item, vin) {
   const list = (mockCenter[vin] === 'prime' && PRIME_PRICES[item.id]) || {}
   const options = item.options.map((o) => ({ ...o, price: list[o.id] ?? o.price }))
   return { ...item, options, costNow: Math.max(...options.map((o) => o.price)) }
 }
-
+ 
 // Owner changes their preferred service center ("apex" or "prime").
 export async function updateServiceCenter(vin, dealerId) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/service-center`, { method: 'PUT', body: JSON.stringify({ dealerId }) })
@@ -123,7 +123,7 @@ export async function updateServiceCenter(vin, dealerId) {
   mockCenter[vin] = dealerId
   return { serviceCenter: { id: center.id, name: center.name } }
 }
-
+ 
 // Owner enters the real mileage. 422 if a real reading would go down.
 // After this, refetch the health card: the backend recalculates service items.
 export async function updateOdometer(vin, odometer) {
@@ -138,7 +138,7 @@ export async function updateOdometer(vin, odometer) {
   mockOdometer[vin] = { odometer, odometerEstimated: false }
   return mockOdometer[vin]
 }
-
+ 
 export async function getHealth(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/health`)
   await wait()
@@ -156,7 +156,7 @@ export async function getHealth(vin) {
   })
   return { ...car, serviceCenter: { id: center.id, name: center.name }, items }
 }
-
+ 
 // Mock helper: { from, to, text } across an item's options.
 function priceRangeOf(item) {
   const prices = item.options.map((o) => o.price)
@@ -164,7 +164,7 @@ function priceRangeOf(item) {
   const to = Math.max(...prices)
   return { from, to, text: from === to ? `$${from}` : `From $${from} to $${to}` }
 }
-
+ 
 // Options for one item within a budget. Each option gets withinBudget, overBudgetBy, recommended.
 export async function getItemOptions(vin, itemId, budget) {
   const q = budget ? `?budget=${budget}` : ''
@@ -197,22 +197,23 @@ export async function getItemOptions(vin, itemId, budget) {
     : `Nothing fits $${budget} yet. The cheapest safe option is ${cheapest.label} at $${cheapest.price}.`
   return { itemId, name: item.name, budget: budget || null, locked: item.locked, canDefer: item.canDefer, priceRange, recommendation, options }
 }
-
+ 
 export async function getServiceCenters() {
   if (!USE_MOCK) return http('/api/service-centers')
   await wait(100)
   return serviceCenters
 }
-
+ 
+// Warning-light answers come from the 3 local samples in mockData.js for now.
+// Photo recognition is Member 3's part; swap this for their endpoint when it's ready.
 export async function analyzeWarningLight(sampleId) {
-  if (!USE_MOCK) return http('/api/warning-light', { method: 'POST', body: JSON.stringify({ sampleId }) })
   await wait(800)
   return warningLightSamples.find((s) => s.id === sampleId) || warningLightSamples[0]
 }
-
+ 
 // ---------- Booking ----------
 const mockBookings = {} // vin -> [booking]
-
+ 
 // Next 7 open days (from tomorrow, closed Sundays) at the owner's service center.
 // Returns { serviceCenter, days: [{ date, label, slots: [{ id, label }] }] }.
 export async function getSlots(vin) {
@@ -234,12 +235,12 @@ export async function getSlots(vin) {
   }
   return { serviceCenter: { id: center.id, name: center.name, address: center.address }, days }
 }
-
+ 
 function fmtTime(t) {
   const [h, m] = t.split(':').map(Number)
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
-
+ 
 // items = [{ itemId, optionId? }]. Backend prices everything from the dealer's price list.
 // 409 if the slot was just taken or an item is already booked. Re-fetch the health card after.
 export async function createBooking(vin, slot, items) {
@@ -275,13 +276,13 @@ export async function createBooking(vin, slot, items) {
     `${lines.map((l) => l.name).join(', ')} at ${center.name} on ${slotLabel}. Estimated $${booking.total}.`, 'booking')
   return booking
 }
-
+ 
 export async function getBookings(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/bookings`)
   await wait(100)
   return [...(mockBookings[vin] || [])].sort((a, b) => a.slotAt.localeCompare(b.slotAt))
 }
-
+ 
 export async function cancelBooking(vin, id) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/bookings/${id}`, { method: 'DELETE' })
   await wait(150)
@@ -289,36 +290,36 @@ export async function cancelBooking(vin, id) {
   if (b) b.status = 'cancelled'
   return b
 }
-
+ 
 // ---------- Outbox (texts and emails the app "sent") ----------
 const mockOutbox = {} // vin -> [message]
-
+ 
 function addMockMessage(vin, channel, to, subject, body, kind) {
   const msg = { id: Date.now() + Math.random(), channel, to, subject, body, kind, status: 'recorded', createdAt: new Date().toISOString() }
   mockOutbox[vin] = [msg, ...(mockOutbox[vin] || [])]
 }
-
+ 
 // Newest first: [{ id, channel: 'sms'|'email', to, subject, body, kind, createdAt }]
 export async function getOutbox(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/outbox`)
   await wait(100)
   return mockOutbox[vin] || []
 }
-
+ 
 // ---------- Demo controls (public, no token) ----------
 let mockDaysAhead = 0
-
+ 
 // The demo's "today": real date plus however many days were simulated.
 function mockToday() {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + mockDaysAhead)
   return d
 }
-
+ 
 export async function getDemoClock() {
   if (!USE_MOCK) return http('/api/demo/clock')
   return { today: mockToday().toISOString().slice(0, 10), label: fmtDate(mockToday()), daysAhead: mockDaysAhead }
 }
-
+ 
 // Jump the demo clock forward N days (1-365). Expired deferrals send a reminder (kind "reminder").
 export async function simulateTime(days = 45) {
   if (!USE_MOCK) return http('/api/demo/simulate-time', { method: 'POST', body: JSON.stringify({ days }) })
@@ -348,7 +349,7 @@ export async function simulateTime(days = 45) {
     summary: `Moved ${days} days ahead. ${expired.length} reminder(s) sent, ${stillSafe.length} still safe.`,
   }
 }
-
+ 
 // Rebuilds all demo data and logs everyone out (the app must drop its token).
 export async function resetDemo() {
   if (!USE_MOCK) return http('/api/demo/reset', { method: 'POST' })
@@ -357,17 +358,17 @@ export async function resetDemo() {
   }
   mockDaysAhead = 0
 }
-
+ 
 // ---------- "Not now" (decline + deferral contract) ----------
 const REASON_LABELS = { cost: 'Too costly', trust: 'Not sure it’s needed', time: 'Bad timing' }
 const mockDeferrals = {} // vin -> [contract]
-
+ 
 // '2026-12-23' or a Date -> 'Dec 23, 2026'
 export function fmtDate(d) {
   if (typeof d === 'string') d = new Date(d + 'T12:00')
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
-
+ 
 // Owner says "Not now" with a reason ("cost" | "trust" | "time").
 // Returns { fix: {type, text}, contract: {..., text}, shortGrace, message }.
 // 409 for safety items or items already deferred/booked. Re-fetch the health card after.
@@ -379,7 +380,7 @@ export async function declineItem(vin, itemId, reason) {
   const conflict = (msg) => { const e = new Error(msg); e.status = 409; throw e }
   if (!item.canDefer) conflict('This is a safety item, so it can’t be deferred.')
   if ((mockDeferrals[vin] || []).some((c) => c.itemId === itemId && c.status === 'active')) conflict('This item is already deferred.')
-
+ 
   const shortGrace = item.milesLeft <= 0
   const days = shortGrace ? 14 : Math.max(item.daysLeft, 14)
   const miles = shortGrace ? 300 : Math.max(item.milesLeft, 300)
@@ -387,7 +388,7 @@ export async function declineItem(vin, itemId, reason) {
   const until = mockToday(); until.setDate(until.getDate() + days)
   const center = serviceCenters.find((c) => c.id === (mockCenter[vin] || 'apex'))
   const cheapest = [...item.options].sort((a, b) => a.price - b.price)[0]
-
+ 
   const fixes = {
     cost: { type: 'cheaper_option', option: cheapest, text: `${cheapest.label} is $${cheapest.price}, the lowest price for this job. It's still a safe choice.` },
     trust: { type: 'evidence', text: `${item.finding} ${item.why}` },
@@ -411,7 +412,7 @@ export async function declineItem(vin, itemId, reason) {
     message: shortGrace ? 'This one is already overdue, so we can only hold it for a short time.' : 'Got it. We’ll remind you before it becomes a problem.',
   }
 }
-
+ 
 // All deferral contracts for this car, active ones first.
 export async function getDeferrals(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/deferrals`)
@@ -419,7 +420,7 @@ export async function getDeferrals(vin) {
   const list = mockDeferrals[vin] || []
   return [...list].sort((a, b) => (a.status === 'active' ? -1 : 0) - (b.status === 'active' ? -1 : 0))
 }
-
+ 
 // Cancel an active deferral (e.g. the owner decides to book after all). 409 if not active.
 export async function cancelDeferral(vin, id) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/deferrals/${id}`, { method: 'DELETE' })
@@ -429,3 +430,4 @@ export async function cancelDeferral(vin, id) {
   c.status = 'cancelled'
   return c
 }
+ 

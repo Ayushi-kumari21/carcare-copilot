@@ -156,7 +156,7 @@ export default function ItemDetail() {
         {!nothingDue && item.canDefer && !item.status && (
           <button className="btn ghost full" onClick={() => setShowNotNow(true)}>Not now</button>
         )}
-        {!item.canDefer && (
+        {item.locked && (
           <p className="small muted center">🔒 {item.lockReason || 'This is a safety item, so it can’t be deferred.'}</p>
         )}
       </div>
