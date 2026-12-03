@@ -10,7 +10,7 @@ load_dotenv(BASE_DIR / ".env")
 DATABASE_PATH = BASE_DIR / os.getenv("DATABASE_PATH", "data/carcare.db")
 CORS_ORIGINS = [
     o.strip()
-    for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174").split(",")
+    for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174").split(",")
     if o.strip()
 ]
 DEMO_OTP = os.getenv("DEMO_OTP", "1234")

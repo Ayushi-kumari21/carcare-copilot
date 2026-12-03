@@ -20,6 +20,9 @@ uvicorn app.main:app --reload
 - Interactive docs (try every endpoint in the browser): http://localhost:8000/docs
 - Quick check: http://localhost:8000/api/health-check should return `{"status": "ok"}`
 
+**Building a frontend?** Read [API.md](API.md): every endpoint with real example answers.
+**Running the demo?** Follow [DEMO.md](DEMO.md).
+
 ## Database
 
 SQLite, stored in `data/carcare.db`. The file is created automatically when the
@@ -36,7 +39,17 @@ To reset everything back to the starting demo state:
 python -m app.seed
 ```
 
-## Endpoints so far
+or, while the server is running, `POST /api/demo/reset` (the Reset Demo button).
+
+## Tests
+
+```bash
+pytest -q
+```
+
+`tests/test_full_demo.py` runs the whole demo story start to finish. If it passes, the demo works.
+
+## Endpoints
 
 | Method | Path | Who | What |
 |---|---|---|---|

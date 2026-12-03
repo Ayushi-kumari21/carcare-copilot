@@ -33,8 +33,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="CarCare Copilot API",
     description="Honest car-care advice for owners, and decline intelligence for dealers.",
-    version="0.1.0",
+    version="1.0.0",
     lifespan=lifespan,
+    openapi_tags=[
+        {"name": "system", "description": "Is the server up?"},
+        {"name": "public", "description": "No login: VIN lookup with recalls, service centers."},
+        {"name": "auth", "description": "OTP login (demo code 1234) and sign-up. Returns a Bearer token."},
+        {"name": "private", "description": "Owner only: click Authorize and paste the token first."},
+        {"name": "demo", "description": "Demo controls: Simulate Time and Reset Demo."},
+        {"name": "dealer", "description": "Dealer console data. store = apex, prime or all."},
+    ],
 )
 
 # Let the React apps (customer app, dealer console) call this API from the browser.
