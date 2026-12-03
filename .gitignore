@@ -1,0 +1,34 @@
+# Covers the whole repo (backend, customer app, dealer console).
+
+# secrets: never commit these (the .env.example files are fine)
+.env
+.env.*
+!.env.example
+
+# databases
+*.db
+*.sqlite
+*.sqlite3
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# node / frontend builds
+node_modules/
+dist/
+dist-ssr/
+*.log
+
+# editors and OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# an extra copy of the repo cloned inside itself by mistake
+/carcare-copilot/
