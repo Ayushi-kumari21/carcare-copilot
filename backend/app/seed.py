@@ -267,6 +267,7 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
         return bid
 
     customers = []
+    odometers = {}
     used_names = set()
     for n in range(40):
         while True:
@@ -288,6 +289,7 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
             "VALUES (?,?,?,?,?,?,?)",
             (vin, cur.lastrowid, year, "Honda", model, rng.randint(8000, 95000), rng.randint(18, 45)))
         customers.append((cur.lastrowid, vin, dealer_id))
+        odometers[vin] = conn.execute("SELECT odometer_mi FROM vehicles WHERE vin = ?", (vin,)).fetchone()[0]
 
     # Regular bookings over the last 90 days (completed in the past, a few upcoming).
     for _ in range(70):
@@ -334,7 +336,7 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
                 "INSERT INTO deferral_contracts (decline_id, vin, dealer_id, item_id, safe_until_date, "
                 "safe_until_mi, status, reminder_sent, created_at, expired_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (decline_id, vin, dealer_id, item, safe_until.isoformat(),
-                 rng.randint(600, 1500), contract["status"], contract["reminder_sent"],
+                 odometers[vin] + rng.randint(600, 1500), contract["status"], contract["reminder_sent"],
                  _dt(declined_on, 12), contract["expired_at"]))
         else:
             # No contract. Some came back anyway, older ones are counted as lost.
