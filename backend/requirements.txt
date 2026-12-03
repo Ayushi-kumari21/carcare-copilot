@@ -2,6 +2,7 @@ fastapi==0.115.*
 uvicorn[standard]==0.32.*
 python-dotenv==1.0.*
 httpx==0.27.*          # web requests (NHTSA API)
+anthropic==2.*         # Claude: Ask Copilot + warning-light photos (optional, needs a key)
 
 # testing
 pytest==8.*

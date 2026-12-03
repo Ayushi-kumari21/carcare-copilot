@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, bookings, dealer, deferrals, demo, health_card, nhtsa
+from app import auth, bookings, dealer, deferrals, demo, health_card, nhtsa, warning_lights
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -390,6 +390,30 @@ def owner_outbox(vin: str, session=Depends(auth.require_owner), db=Depends(get_d
     """Every email and SMS sent to this owner, newest first (shown on screen in the demo)."""
     return bookings.outbox(db, session["vin"])
 
+
+
+# ---------- Warning-light lookup (samples, or a photo read by Claude) ----------
+
+class WarningLightIn(BaseModel):
+    sampleId: str | None = Field(default=None, description="One of the sample lights, e.g. check-engine, oil, tpms")
+    image: str | None = Field(default=None, max_length=7_500_000,
+                              description="A dashboard photo as a data URL (data:image/jpeg;base64,...), max 5 MB")
+
+
+@app.get("/api/warning-lights", tags=["public"])
+def warning_light_catalog():
+    """Every warning light we can explain, with meaning, what to do and a typical cost."""
+    return warning_lights.catalog()
+
+
+@app.post("/api/warning-light", tags=["public"])
+def warning_light(body: WarningLightIn):
+    """Explain a warning light: pick a sample, or send a photo (read by Claude, needs ANTHROPIC_API_KEY).
+    Claude can only choose from our list, so the meaning, action and price always come from us."""
+    try:
+        return warning_lights.identify(body.sampleId, body.image)
+    except warning_lights.LightError as e:
+        raise HTTPException(e.status, e.message)
 
 
 # ---------- Step 10: demo controls ----------

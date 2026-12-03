@@ -23,6 +23,12 @@ uvicorn app.main:app --reload
 **Building a frontend?** Read [API.md](API.md): every endpoint with real example answers.
 **Running the demo?** Follow [DEMO.md](DEMO.md).
 
+## Claude (optional)
+
+The warning-light photo reader uses Claude. To switch it on, put your Claude API key in `.env` as
+`ANTHROPIC_API_KEY=...` (never commit `.env`, never paste the key in chat).
+Without it everything still works: the 3 warning-light samples work; only photo reading is off.
+
 ## Database
 
 SQLite, stored in `data/carcare.db`. The file is created automatically when the
@@ -72,6 +78,8 @@ pytest -q
 | GET | `/api/vehicle/{vin}/bookings` | owner (token) | the owner's bookings |
 | DELETE | `/api/vehicle/{vin}/bookings/{id}` | owner (token) | cancel a booking |
 | GET | `/api/vehicle/{vin}/outbox` | owner (token) | every email/SMS sent to the owner |
+| GET | `/api/warning-lights` | anyone | the 12 warning lights we can explain |
+| POST | `/api/warning-light` | anyone | explain a light from a sample id or a dashboard photo |
 | GET | `/api/demo/clock` | public | the app's own date |
 | POST | `/api/demo/simulate-time` | public | jump `{"days": 45}` ahead: promises expire, reminders sent |
 | POST | `/api/demo/reset` | public | rebuild the demo with today's date (everyone logged out) |
@@ -118,6 +126,8 @@ backend/
     bookings.py    # time slots, booking, cancelling, outbox
     demo.py        # Simulate Time and Reset Demo
     dealer.py      # dealer console data (store = apex, prime or all)
+    ai.py          # the one place that calls Claude (optional)
+    warning_lights.py # the 12 warning lights, samples and photo reading
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

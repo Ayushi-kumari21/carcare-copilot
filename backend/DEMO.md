@@ -22,6 +22,7 @@ What happens on screen, and which call does it. Sarah's VIN: `1HGCV1F37LA012345`
 | 9 | Tap the reminder, pick a slot, book tires | `GET …/slots`, `POST …/bookings` |
 | 10 | Dealer console: Sarah in the inbox with "Came back after reminder", honesty score up | `GET /api/dealer/summary`, `/bookings`, `/honesty` |
 | 11 | Decline chart and ROI calculator | `GET /api/dealer/declines`, `/roi-defaults` |
+| Extra | Warning light: tap the check-engine sample (or upload a photo if Claude is on) | `POST /api/warning-light` |
 
 ## Apex Honda's honesty score during the story
 43% at the start → 60% after 10 days → 73% after 35 more → **80% after Sarah books**.
@@ -29,4 +30,5 @@ What happens on screen, and which call does it. Sarah's VIN: `1HGCV1F37LA012345`
 ## If something goes wrong
 - Anything looks odd: press **Reset Demo**, log in again with 1234, start over.
 - "401" anywhere: the token is gone (after a reset). Log in again.
+- Photo upload says it can't read the photo: no Claude key or no internet. Use the 3 samples.
 - No internet: the VIN lookup uses the saved copy of NHTSA's data (`"source": "cached"`).
