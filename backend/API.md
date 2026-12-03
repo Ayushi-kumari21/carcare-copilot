@@ -189,6 +189,29 @@ Every email and SMS for this owner, newest first. Show these on screen during th
 ```
 `kind`: `otp`, `deferral`, `booking`, `reminder`. `status: recorded` = saved, not really sent yet.
 
+## Warning lights (no login)
+
+### `GET /api/warning-lights`
+All 12 lights we can explain. The 3 samples (`check-engine`, `oil`, `tpms`) have an `img`.
+
+### `POST /api/warning-light`
+Send **either** a sample id **or** a photo.
+```json
+// request
+{"sampleId": "check-engine"}
+// or a photo (needs ANTHROPIC_API_KEY on the backend)
+{"image": "data:image/jpeg;base64,/9j/4AAQ..."}
+// answer
+{"id": "check-engine", "name": "Check engine", "img": "/samples/check-engine.svg",
+ "meaning": "The engine computer found a problem. Often minor (loose gas cap), sometimes serious.",
+ "action": "If steady: book a check this week. If flashing: stop driving and call us.",
+ "severity": "high", "costRange": {"min": 0, "max": 400, "text": "$0–$400 if a repair is needed"},
+ "source": "sample", "confidence": null}
+```
+- For a photo, Claude can only pick a light from our list (or `"unknown"`), so the meaning, action and price always come from us. `source: "photo"`, `confidence`: high/medium/low.
+- `id: "unknown"` = no known light found. Ask for a clearer photo.
+- Errors: 404 unknown sample, 422 no sampleId/photo or wrong file type, 413 photo over 5 MB, 503 photo reading is off (no key) or Claude is unreachable. Show the samples then.
+
 ---
 
 ## Demo controls (no login)

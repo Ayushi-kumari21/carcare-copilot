@@ -11,6 +11,7 @@ _tmp_dir = tempfile.mkdtemp(prefix="carcare-test-")
 os.environ["DATABASE_PATH"] = str(Path(_tmp_dir) / "test.db")
 os.environ.pop("DEMO_EMAIL", None)
 os.environ.pop("DEMO_PHONE", None)
+os.environ["ANTHROPIC_API_KEY"] = ""   # tests never call Claude; AI parts are mocked
 
 
 @pytest.fixture
