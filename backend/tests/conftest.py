@@ -1,8 +1,29 @@
 """Test setup: every test run uses a fresh, throwaway database file."""
 import os
 import tempfile
+from datetime import date
 from pathlib import Path
+
+import pytest
 
 # Must be set before the app is imported, so config picks it up.
 _tmp_dir = tempfile.mkdtemp(prefix="carcare-test-")
 os.environ["DATABASE_PATH"] = str(Path(_tmp_dir) / "test.db")
+os.environ.pop("DEMO_EMAIL", None)
+os.environ.pop("DEMO_PHONE", None)
+
+
+@pytest.fixture
+def client():
+    """A test client on a freshly reset demo database."""
+    from fastapi.testclient import TestClient
+
+    from app import nhtsa
+    from app.main import app
+    from app.seed import reset
+
+    nhtsa._last_failure = None
+
+    reset(today=date(2026, 12, 2))
+    with TestClient(app) as c:
+        yield c
