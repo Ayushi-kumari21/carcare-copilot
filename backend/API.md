@@ -95,6 +95,8 @@ Items come most urgent first. One `ITEM`:
  "lockReason": "Safety item due within 30 days: we never suggest waiting on it.",
  "canDefer": false,
  "finding": "Pads measured 3.1 mm at the last visit (replace at 3 mm, new pads are 10 mm).",
+ "source": {"type": "measured", "label": "Measured at Apex Honda on Nov 15, 2026",
+            "dealer": "Apex Honda", "date": "2026-11-15"},
  "why": "Worn pads increase stopping distance and can damage the rotors.",
  "milesLeft": 100, "daysLeft": 4, "dueText": "About 100 miles left (about 4 days).",
  "advice": "Replace now. This affects your safety, so we won't suggest waiting.",
@@ -113,6 +115,8 @@ Items come most urgent first. One `ITEM`:
 - `status`: `null`, `{"type": "deferred", "untilDate", "untilMiles", "contractId"}`
   or `{"type": "booked", "slot", "bookingId"}`
 - `skipCost` drives the 1 / 3 / 6 month slider.
+- `source.type`: `measured` (checked at a visit), `record` (from service history) or `estimate`
+  (new car, guessed from mileage). Show `source.label` small under the finding.
 
 ### `GET /api/vehicle/{vin}/items/{item_id}/options?budget=150`
 Leave out `budget` to just list everything. With a budget:

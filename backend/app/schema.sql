@@ -95,6 +95,9 @@ CREATE TABLE IF NOT EXISTS vehicle_items (
     measured_value  REAL,                -- e.g. 3.0 (mm) for brake pads
     measured_at_mi  INTEGER,             -- odometer when it was measured
     finding         TEXT,                -- what the technician noted
+    data_source     TEXT,                -- 'measured' (checked at a visit), 'record' (service history), 'estimate'
+    checked_on      TEXT,                -- date of that visit / record
+    checked_by      TEXT,                -- dealer id of that visit / record
     PRIMARY KEY (vin, item_id)
 );
 

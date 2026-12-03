@@ -55,14 +55,17 @@ def _mark_done(db, booking, done_on: date, odo_then: int) -> None:
         if item["wear_unit"]:
             db.execute(
                 "UPDATE vehicle_items SET last_done_mi = ?, last_done_date = ?, measured_value = ?, "
-                "measured_at_mi = ?, finding = ? WHERE vin = ? AND item_id = ?",
+                "measured_at_mi = ?, finding = ?, data_source = 'measured', checked_on = ?, checked_by = ? "
+                "WHERE vin = ? AND item_id = ?",
                 (odo_then, done_on.isoformat(), item["wear_new"], odo_then,
                  f"New pads fitted on {nice_date(done_on)} ({item['wear_new']:g} {item['wear_unit']}).",
-                 booking["vin"], item_id))
+                 done_on.isoformat(), booking["dealer_id"], booking["vin"], item_id))
         else:
             db.execute(
-                "UPDATE vehicle_items SET last_done_mi = ?, last_done_date = ?, finding = ? WHERE vin = ? AND item_id = ?",
-                (odo_then, done_on.isoformat(), finding, booking["vin"], item_id))
+                "UPDATE vehicle_items SET last_done_mi = ?, last_done_date = ?, finding = ?, data_source = 'record', "
+                "checked_on = ?, checked_by = ? WHERE vin = ? AND item_id = ?",
+                (odo_then, done_on.isoformat(), finding, done_on.isoformat(), booking["dealer_id"],
+                 booking["vin"], item_id))
     db.execute("UPDATE vehicles SET last_service_date = ? WHERE vin = ? "
                "AND (last_service_date IS NULL OR last_service_date < ?)",
                (done_on.isoformat(), booking["vin"], done_on.isoformat()))

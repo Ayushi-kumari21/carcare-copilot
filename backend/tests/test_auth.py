@@ -203,6 +203,9 @@ def test_signup_without_mileage_then_update_it_in_the_app(client, nhtsa_online):
     with connect() as db:
         oil = db.execute("SELECT last_done_mi FROM vehicle_items WHERE vin = ? AND item_id = 'oil'", (NEW_VIN,)).fetchone()
     assert oil["last_done_mi"] == 15000    # recalculated from the real mileage
+    card = client.get(f"/api/vehicle/{NEW_VIN}/health", headers=bearer(token)).json()
+    assert {i["source"]["type"] for i in card["items"]} == {"estimate"}
+    assert card["items"][0]["source"]["label"] == "Estimate from your mileage. We'll check it at your next visit."
 
 
 def test_real_mileage_cannot_go_down(client):

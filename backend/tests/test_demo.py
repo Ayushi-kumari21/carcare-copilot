@@ -84,6 +84,7 @@ def test_past_booking_completes_and_resets_item(client, h):
     brakes = items(client, h)["brakes"]
     assert brakes["urgency"] == "low" and brakes["locked"] is False and brakes["status"] is None
     assert brakes["finding"].startswith("New pads fitted on Dec 3, 2026")
+    assert brakes["source"]["label"] == "Measured at Apex Honda on Dec 3, 2026"
     assert client.get(f"{URL}/bookings", headers=h).json()[0]["status"] == "completed"
 
 

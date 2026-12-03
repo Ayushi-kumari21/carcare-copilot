@@ -39,6 +39,9 @@ ADDED_COLUMNS = [
     ("vehicles", "odometer_estimated", "INTEGER NOT NULL DEFAULT 0"),
     ("bookings", "slot_at", "TEXT"),
     ("bookings", "lines", "TEXT"),
+    ("vehicle_items", "data_source", "TEXT"),
+    ("vehicle_items", "checked_on", "TEXT"),
+    ("vehicle_items", "checked_by", "TEXT"),
 ]
 
 
