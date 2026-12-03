@@ -159,7 +159,7 @@ def send_otp(body: SendOtpIn, db=Depends(get_db)):
     vin = _clean_vin(body.vin)
     customer = auth.owner_of(db, vin)
     if customer is None:
-        raise HTTPException(404, "No owner is registered for this VIN yet. Please sign up first.")
+        raise HTTPException(404, "This car isn't set up on CarCare yet. Please create your profile first.")
     auth.record_otp_message(db, customer)
     return {"sentTo": mask_email(customer["email"]), "demoCode": config.DEMO_OTP}
 
@@ -195,7 +195,7 @@ def signup(body: SignupIn, db=Depends(get_db)):
         car = db.execute("SELECT * FROM vehicles WHERE vin = ?", (vin,)).fetchone()
     if car["customer_id"] is not None:
         # Stops a stranger who read the VIN off the windshield from taking over the car.
-        raise HTTPException(409, "This car already has an owner. Please verify with the code instead.")
+        raise HTTPException(409, "This car is already set up on CarCare. Please sign in with the code we send.")
 
     odometer = body.odometer
     estimated = odometer is None

@@ -248,3 +248,24 @@ def test_each_item_says_where_its_data_comes_from(client):
                                          "dealer": "Apex Honda", "date": "2026-11-14"}
     assert items["oil"]["source"]["type"] == "record"
     assert items["oil"]["source"]["label"] == "From your service record at Apex Honda on May 16, 2026"
+
+
+# ---------- every demo owner has a real card; waiting never looks cheaper ----------
+
+def test_skip_cost_never_below_todays_price(client):
+    for item in get_card(client)["items"]:
+        for c in item["skipCost"].values():
+            assert c["min"] >= item["costNow"] and c["max"] >= c["min"], item["id"]
+
+
+def test_other_demo_owners_have_specs_and_items(client):
+    db = connect()
+    vins = [r["vin"] for r in db.execute(
+        "SELECT vin FROM vehicles WHERE customer_id IS NOT NULL AND vin != ? LIMIT 5", (SARAH_VIN,))]
+    for vin in vins:
+        car = client.get(f"/api/vehicle/{vin}").json()
+        assert car["engine"] and car["bodyClass"] and car["plant"]
+        card = client.get(f"/api/vehicle/{vin}/health",
+                          headers={"Authorization": f"Bearer {token(client, vin)}"}).json()
+        assert len(card["items"]) >= 4
+        assert all(i["source"]["type"] == "estimate" for i in card["items"])

@@ -103,6 +103,8 @@ def item_view(db, car, row, on: date) -> dict:
     opts = _options(db, dealer_of(db, car["vin"]), row["item_id"])
     if opts:
         cost_now = opts[0]["price"]       # today's price at the chosen dealer
+        # Waiting never costs less than fixing today at this dealer.
+        skip = {m: {**c, "min": max(c["min"], cost_now), "max": max(c["max"], cost_now)} for m, c in skip.items()}
     return {
         "id": row["item_id"],
         "name": row["name"],

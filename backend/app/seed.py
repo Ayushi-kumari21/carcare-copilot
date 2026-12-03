@@ -16,6 +16,7 @@ import random
 from datetime import date, datetime, time, timedelta
 
 from app.db import connect, drop_all, init_db
+from app.schedule import create_default_items
 from app.vin import with_check_digit
 
 SARAH_VIN = "1HGCV1F37LA012345"
@@ -165,6 +166,15 @@ LAST_NAMES = ["Johnson", "Garcia", "Lee", "Patel", "Brown", "Nguyen", "Davis", "
 # Honda VIN prefixes (first 8 chars) by model; the year letter goes at position 10.
 MODELS = [("Accord", "1HGCV1F3"), ("Civic", "2HGFE2F5"), ("CR-V", "7FARW2H5"),
           ("Pilot", "5FNYF6H5"), ("HR-V", "3CZRU6H5"), ("Odyssey", "5FNRL6H7")]
+# Public specs per model (what NHTSA's decoder returns), so every demo car has a full info card.
+MODEL_SPECS = {
+    "Accord": ("1.5L Turbo I4", "Sedan/Saloon", "Marysville, Ohio"),
+    "Civic": ("2.0L I4", "Sedan/Saloon", "Greensburg, Indiana"),
+    "CR-V": ("1.5L Turbo I4", "Sport Utility Vehicle (SUV)", "East Liberty, Ohio"),
+    "Pilot": ("3.5L V6", "Sport Utility Vehicle (SUV)", "Lincoln, Alabama"),
+    "HR-V": ("1.8L I4", "Sport Utility Vehicle (SUV)", "Celaya, Mexico"),
+    "Odyssey": ("3.5L V6", "Minivan", "Lincoln, Alabama"),
+}
 YEAR_CODES = {2017: "H", 2018: "J", 2019: "K", 2020: "L", 2021: "M", 2022: "N", 2023: "P", 2024: "R"}
 
 SLOT_TIMES = ["8:00 AM", "9:00 AM", "10:30 AM", "11:30 AM", "1:00 PM", "2:30 PM", "4:00 PM"]
@@ -287,12 +297,15 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
         model, prefix = rng.choice(MODELS)
         year = rng.choice(list(YEAR_CODES))
         vin = with_check_digit(prefix + "0" + YEAR_CODES[year] + "A" + f"{100000 + n * 137:06d}")
+        engine, body, plant = MODEL_SPECS[model]
         conn.execute(
-            "INSERT INTO vehicles (vin, customer_id, year, make, model, odometer_mi, miles_per_day) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (vin, cur.lastrowid, year, "Honda", model, rng.randint(8000, 95000), rng.randint(18, 45)))
+            "INSERT INTO vehicles (vin, customer_id, year, make, model, engine, body_class, plant, "
+            "odometer_mi, miles_per_day) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (vin, cur.lastrowid, year, "Honda", model, engine, body, plant,
+             rng.randint(8000, 95000), rng.randint(18, 45)))
         customers.append((cur.lastrowid, vin, dealer_id))
         odometers[vin] = conn.execute("SELECT odometer_mi FROM vehicles WHERE vin = ?", (vin,)).fetchone()[0]
+        create_default_items(conn, vin, odometers[vin])   # so their health card isn't empty
 
     # Regular bookings over the last 90 days (completed in the past, a few upcoming).
     for _ in range(70):
@@ -304,6 +317,10 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
         cust_id, vin, dealer_id = rng.choice(customers)
         day = today + timedelta(days=rng.randint(1, 6))
         new_booking(vin, cust_id, dealer_id, [rng.choice(list(BACKGROUND_PRICES))], day, "app", "confirmed")
+
+    conn.execute("""UPDATE vehicles SET last_service_date = (
+        SELECT MAX(SUBSTR(b.slot_at, 1, 10)) FROM bookings b WHERE b.vin = vehicles.vin AND b.status = 'completed')
+        WHERE customer_id IS NOT NULL AND last_service_date IS NULL""")
 
     # Declines. 25 of them came with a deferral contract.
     for n in range(60):
