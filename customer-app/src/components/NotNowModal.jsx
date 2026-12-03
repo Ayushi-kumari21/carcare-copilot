@@ -33,7 +33,7 @@ export default function NotNowModal({ item, onClose, onChanged }) {
   // Changed their mind: cancel the reminder and go to booking.
   async function bookInstead() {
     try { await cancelDeferral(car.vin, result.contract.id) } catch { /* already gone */ }
-    const optionId = result.fix.type === 'cheaper_option' ? result.fix.optionId : undefined
+    const optionId = result.fix.type === 'cheaper_option' ? (result.fix.option?.id ?? result.fix.optionId) : undefined
     navigate('/book', { state: { itemIds: [item.id], optionId } })
   }
 
@@ -66,7 +66,7 @@ export default function NotNowModal({ item, onClose, onChanged }) {
               <div className="row between"><span>Where</span><b>{result.contract.serviceCenter.name}</b></div>
               <p className="contract-text">{result.contract.text}</p>
             </div>
-            <p className="small muted">{result.message} One text before the date. No spam.</p>
+            <p className="small muted">{result.message.replace(result.contract.text, '').trim()} One text before the date. No spam.</p>
 
             <button className="btn full" onClick={bookInstead}>Book it instead</button>
             <button className="btn ghost full" onClick={() => navigate('/health')}>OK, remind me later</button>

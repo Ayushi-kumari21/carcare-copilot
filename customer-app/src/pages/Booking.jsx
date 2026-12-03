@@ -63,7 +63,7 @@ export default function Booking() {
       <Card className="center">
         <div className="big">✅</div>
         <h2>You're booked!</h2>
-        <p><b>{confirmed.slotAt}</b><br />{confirmed.serviceCenter.name}</p>
+        <p><b>{confirmed.slot}</b><br />{confirmed.serviceCenter.name}</p>
         {confirmed.items.map((l) => (
           <div key={l.itemId} className="row between small"><span>{l.name} · {l.optionLabel}</span><b>{money(l.price)}</b></div>
         ))}

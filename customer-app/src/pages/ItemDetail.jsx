@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
-import { getItemOptions, cancelDeferral } from '../api'
+import { getItemOptions, cancelDeferral, fmtDate } from '../api'
 import { Card, Spinner, UrgencyBadge, money } from '../components/ui'
 import NotNowModal from '../components/NotNowModal'
 
@@ -135,7 +135,7 @@ export default function ItemDetail() {
 
       {deferred && (
         <Card className="deferred-note">
-          <b>⏸️ On hold until {deferred.untilDate}</b>
+          <b>⏸️ On hold until {fmtDate(deferred.untilDate)}</b>
           {deferred.untilMiles && <span className="small"> or {deferred.untilMiles.toLocaleString()} mi</span>}
           <div className="small muted">We'll remind you before then.</div>
           <button className="link small" onClick={cancelHold}>Cancel reminder</button>

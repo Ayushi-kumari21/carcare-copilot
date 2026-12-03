@@ -10,7 +10,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and click **Load Sarah's Demo Car**. Demo OTP code: `1234`.
+Start the backend first (see `backend/README.md`), then open http://localhost:5173 and click
+**Load Sarah's Demo Car**. Demo OTP code: `1234`.
+
+No backend? Create `customer-app/.env` with `VITE_USE_MOCK=true` to use the fake data in
+`src/mockData.js` (see `.env.example`). Restart `npm run dev` after changing `.env`.
 
 ## Screens
 
@@ -29,6 +33,7 @@ Safety items have no "Not now" button and cannot be deferred.
 ## Where things live
 
 - `src/mockData.js`: fake data for Sarah's car. Shapes should match the backend responses.
-- `src/api.js`: every data call. Set `USE_MOCK = false` (and `VITE_API_URL`) to switch to the FastAPI backend. The OTP token is sent as `Authorization: Bearer <token>`.
-- `src/AppState.jsx`: shared state (current car, verified flag, bookings, deferrals, outbox).
+- `src/api.js`: every data call. Talks to the FastAPI backend at `VITE_API_URL` (default `http://localhost:8000`), or to fake data when `VITE_USE_MOCK=true`. The OTP token is sent as `Authorization: Bearer <token>`.
+- `src/AppState.jsx`: shared state (current car and verified flag). Everything else lives on the backend.
+- `src/components/DemoBar.jsx`: the yellow demo strip (Simulate time, Reset demo).
 - `src/index.css`: shared colors and components. Reuse the `:root` variables in the dealer console.

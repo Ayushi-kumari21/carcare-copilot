@@ -5,7 +5,8 @@ import {
   publicCars, privateCars, DEMO_OTP, serviceCenters, warningLightSamples,
 } from './mockData'
 
-const USE_MOCK = true
+// Set VITE_USE_MOCK=true in customer-app/.env to use fake data without the backend.
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms))
@@ -30,6 +31,11 @@ async function http(path, options = {}) {
       const body = await res.json()
       if (typeof body.detail === 'string') message = body.detail
     } catch { /* not JSON */ }
+    // Token gone (e.g. after Reset Demo): log out and start again from the VIN screen.
+    if (res.status === 401 && getToken() && !path.startsWith('/api/auth/')) {
+      sessionStorage.removeItem('otpToken')
+      window.location.assign('/')
+    }
     const err = new Error(message)
     err.status = res.status
     throw err
@@ -143,8 +149,8 @@ export async function getHealth(vin) {
     const p = pricedItem(i, vin)
     const d = (mockDeferrals[vin] || []).find((c) => c.itemId === i.id && c.status === 'active')
     const b = (mockBookings[vin] || []).find((x) => x.status === 'confirmed' && x.items.some((l) => l.itemId === i.id))
-    const status = b ? { type: 'booked', slot: b.slotAt, bookingId: b.id }
-      : d ? { type: 'deferred', untilDate: fmtDate(new Date(d.safeUntilDate + 'T12:00')), untilMiles: d.safeUntilMiles, contractId: d.id }
+    const status = b ? { type: 'booked', slot: b.slot, bookingId: b.id }
+      : d ? { type: 'deferred', untilDate: d.safeUntilDate, untilMiles: d.safeUntilMiles, contractId: d.id }
       : null
     return { ...p, priceRange: priceRangeOf(p), status }
   })
@@ -213,7 +219,7 @@ export async function getSlots(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/slots`)
   await wait(150)
   const center = serviceCenters.find((c) => c.id === (mockCenter[vin] || 'apex'))
-  const taken = new Set((mockBookings[vin] || []).filter((b) => b.status === 'confirmed').map((b) => b.slot))
+  const taken = new Set((mockBookings[vin] || []).filter((b) => b.status === 'confirmed').map((b) => b.slotAt))
   const days = []
   const d = mockToday()
   while (days.length < 7) {
@@ -243,7 +249,7 @@ export async function createBooking(vin, slot, items) {
   const center = serviceCenters.find((c) => c.id === (mockCenter[vin] || 'apex'))
   const active = (mockBookings[vin] || []).filter((b) => b.status === 'confirmed')
   const conflict = (msg) => { const e = new Error(msg); e.status = 409; throw e }
-  if (active.some((b) => b.slot === slot)) conflict('Sorry, that time was just taken. Please pick another.')
+  if (active.some((b) => b.slotAt === slot)) conflict('Sorry, that time was just taken. Please pick another.')
   const lines = items.map(({ itemId, optionId }) => {
     if (active.some((b) => b.items.some((i) => i.itemId === itemId))) conflict('One of these items is already booked.')
     const item = pricedItem(car.items.find((i) => i.id === itemId), vin)
@@ -259,7 +265,7 @@ export async function createBooking(vin, slot, items) {
   const slotLabel = `${new Date(date + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${fmtTime(time)}`
   const booking = {
     id: 'BK' + (1100 + Object.values(mockBookings).flat().length),
-    slot, slotAt: slotLabel, items: lines, total: lines.reduce((s, l) => s + l.price, 0),
+    slot: slotLabel, slotAt: slot, items: lines, total: lines.reduce((s, l) => s + l.price, 0),
     status: 'confirmed', source: 'customer_app', afterDeferral,
     serviceCenter: { id: center.id, name: center.name }, createdAt: new Date().toISOString(),
   }
@@ -273,7 +279,7 @@ export async function createBooking(vin, slot, items) {
 export async function getBookings(vin) {
   if (!USE_MOCK) return http(`/api/vehicle/${vin}/bookings`)
   await wait(100)
-  return [...(mockBookings[vin] || [])].sort((a, b) => a.slot.localeCompare(b.slot))
+  return [...(mockBookings[vin] || [])].sort((a, b) => a.slotAt.localeCompare(b.slotAt))
 }
 
 export async function cancelBooking(vin, id) {
@@ -356,7 +362,9 @@ export async function resetDemo() {
 const REASON_LABELS = { cost: 'Too costly', trust: 'Not sure it’s needed', time: 'Bad timing' }
 const mockDeferrals = {} // vin -> [contract]
 
-function fmtDate(d) {
+// '2026-12-23' or a Date -> 'Dec 23, 2026'
+export function fmtDate(d) {
+  if (typeof d === 'string') d = new Date(d + 'T12:00')
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -381,7 +389,7 @@ export async function declineItem(vin, itemId, reason) {
   const cheapest = [...item.options].sort((a, b) => a.price - b.price)[0]
 
   const fixes = {
-    cost: { type: 'cheaper_option', optionId: cheapest.id, text: `${cheapest.label} is $${cheapest.price}, the lowest price for this job. It's still a safe choice.` },
+    cost: { type: 'cheaper_option', option: cheapest, text: `${cheapest.label} is $${cheapest.price}, the lowest price for this job. It's still a safe choice.` },
     trust: { type: 'evidence', text: `${item.finding} ${item.why}` },
     time: { type: 'quick_visit', text: `${item.name} is a quick job. Book a time that suits you before the date below.` },
   }

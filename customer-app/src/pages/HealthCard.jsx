@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
+import { fmtDate } from '../api'
 import MileageBox from '../components/MileageBox'
 import ServiceCenterRow from '../components/ServiceCenterRow'
 import { Card, Spinner, UrgencyBadge, URGENCY, money } from '../components/ui'
@@ -61,7 +62,7 @@ export default function HealthCard() {
               <div className="row between">
                 <UrgencyBadge level={item.urgency} />
                 {status?.type === 'booked' && <b className="small">📅 Booked for {status.slot}</b>}
-                {status?.type === 'deferred' && <b className="small">⏸️ Deferred until {status.untilDate}</b>}
+                {status?.type === 'deferred' && <b className="small">⏸️ Deferred until {fmtDate(status.untilDate)}</b>}
                 {!status && (item.costNow > 0
                   ? <b className="small">{item.priceRange && item.priceRange.from < item.priceRange.to
                     ? `Options from ${money(item.priceRange.from)}`
