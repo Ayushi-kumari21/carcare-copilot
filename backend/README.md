@@ -49,6 +49,8 @@ python -m app.seed
 | PUT | `/api/vehicle/{vin}/odometer` | owner (token) | owner enters current mileage (can't go down) |
 | GET | `/api/service-centers` | anyone | list of dealerships |
 | PUT | `/api/vehicle/{vin}/service-center` | owner (token) | change preferred service center (history kept) |
+| GET | `/api/vehicle/{vin}/health` | owner (token) | health card: urgency, safety lock, cost of skipping, options |
+| GET | `/api/vehicle/{vin}/items/{item_id}/options?budget=200` | owner (token) | budget-smart options with an honest pick |
 
 **Private endpoints** need the header `Authorization: Bearer <token>`.
 On http://localhost:8000/docs: run `verify-otp` with code `1234`, copy the token,
@@ -79,6 +81,8 @@ backend/
     privacy.py   # masks emails and phone numbers
     auth.py      # OTP codes, session tokens, the privacy lock
     schedule.py  # starting service items for a newly registered car
+    health.py    # urgency rules + safety lock (calculated, never stored)
+    health_card.py # builds the health card and budget options
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

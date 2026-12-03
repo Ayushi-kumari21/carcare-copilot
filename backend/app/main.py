@@ -7,12 +7,12 @@ Then open http://localhost:8000/docs to see and try every endpoint.
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, nhtsa
+from app import auth, health_card, nhtsa
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -275,3 +275,25 @@ def change_service_center(vin: str, body: ServiceCenterIn, session=Depends(auth.
     db.execute("UPDATE deferral_contracts SET dealer_id = ? WHERE vin = ? AND status = 'active'",
                (dealer["id"], session["vin"]))
     return {"serviceCenter": {"id": dealer["id"], "name": dealer["name"]}}
+
+
+@app.get("/api/vehicle/{vin}/health", tags=["private"])
+def vehicle_health(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """The car-health card: every service item with urgency, the safety lock,
+    cost of skipping (1/3/6 months) and budget options."""
+    return health_card.build(db, session["vin"])
+
+
+@app.get("/api/vehicle/{vin}/items/{item_id}/options", tags=["private"])
+def item_budget_options(
+    vin: str,
+    item_id: str,
+    budget: int | None = Query(default=None, ge=0, le=100_000, description="Budget cap in dollars"),
+    session=Depends(auth.require_owner),
+    db=Depends(get_db),
+):
+    """Budget-smart options for one item: which fit the budget, and an honest recommendation."""
+    result = health_card.budget_options(db, session["vin"], item_id, budget)
+    if result is None:
+        raise HTTPException(404, "This car has no such service item.")
+    return result
