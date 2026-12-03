@@ -20,6 +20,31 @@ from app.vin import with_check_digit
 
 SARAH_VIN = "1HGCV1F37LA012345"
 
+# Offline backup of the real NHTSA recalls for a 2020 Honda Accord, taken from a
+# live lookup on 2026-12-03 (shortened). A live lookup replaces these with NHTSA's full text.
+# campaign, component, summary, remedy
+SARAH_RECALLS = [
+    ("20V771000", "ELECTRICAL SYSTEM:BODY CONTROL MODULE:SOFTWARE",
+     "A software error may cause intermittent or continuous disruptions in communication between "
+     "the Body Control Module (BCM) and other components, affecting the windshield wipers and "
+     "defroster, rearview camera, exterior lights and power windows.",
+     "Dealers will update the BCM software, free of charge."),
+    ("21V215000", "FUEL SYSTEM, GASOLINE:DELIVERY:FUEL PUMP",
+     "The low-pressure fuel pump inside the fuel tank may fail.",
+     "Dealers will replace the fuel pump assembly, free of charge."),
+    ("23V858000", "FUEL SYSTEM, GASOLINE:DELIVERY:FUEL PUMP",
+     "The fuel pump inside the fuel tank may fail.",
+     "Dealers will replace the fuel pump module, free of charge."),
+    ("24V064000", "AIR BAGS:SENSOR:OCCUPANT CLASSIFICATION:FRONT PASSENGER",
+     "The front passenger seat weight sensor may crack and short circuit, failing to suppress "
+     "the air bag as intended.",
+     "Dealers will replace the seat weight sensors, free of charge."),
+    ("26V332000", "AIR BAGS:SENSOR:OCCUPANT CLASSIFICATION:FRONT PASSENGER",
+     "The front passenger seat weight sensor may crack and short circuit, which can cause the "
+     "air bags to deploy unintentionally during a crash.",
+     "Dealers will replace the seat weight sensors, free of charge."),
+]
+
 DEALERS = [
     # id, name, address, phone, distance_mi, labor_rate
     ("apex", "Apex Honda", "1200 Main St", "(555) 010-1200", 2.1, 165),
@@ -156,14 +181,11 @@ def seed(conn, today: date | None = None) -> None:
     conn.execute(
         "INSERT INTO vehicles (vin, customer_id, year, make, model, trim, engine, body_class, plant, "
         "odometer_mi, miles_per_day, last_service_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-        (SARAH_VIN, sarah_id, 2020, "Honda", "Accord", "EX", "1.5L Turbo I4", "Sedan",
+        (SARAH_VIN, sarah_id, 2020, "Honda", "Accord", "Sport", "1.5L Turbo I4", "Sedan/Saloon",
          "Marysville, Ohio", odo, 22.0, ago(200).isoformat()))
-    conn.execute(
+    conn.executemany(
         "INSERT INTO recalls (vin, campaign, component, summary, remedy, source) VALUES (?,?,?,?,?,?)",
-        (SARAH_VIN, "SAMPLE-001", "Fuel system",
-         "Sample recall (replaced by live NHTSA data when available): low-pressure fuel pump "
-         "may fail, which can cause the engine to stall.",
-         "Dealer will replace the fuel pump free of charge.", "sample"))
+        [(SARAH_VIN, *r, "nhtsa_snapshot") for r in SARAH_RECALLS])
     sarah_items = [
         # item, last_done_mi, last_done_date, measured, measured_at_mi, finding
         ("brakes", None, None, 3.1, odo - 400,

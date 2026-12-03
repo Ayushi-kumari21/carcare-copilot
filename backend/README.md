@@ -42,6 +42,17 @@ python -m app.seed
 |---|---|---|---|
 | GET | `/api/health-check` | anyone | server + database status |
 | GET | `/api/vehicle/{vin}` | anyone | public specs + recalls (live NHTSA, or saved copy), `hasOwner`, masked email |
+| POST | `/api/auth/send-otp` | anyone | records "your code is 1234" in the outbox for the owner |
+| POST | `/api/auth/verify-otp` | anyone | right code -> `token` (valid 2 hours, for this VIN only) |
+| POST | `/api/auth/signup` | anyone | register the owner of a car with no owner yet |
+| GET | `/api/vehicle/{vin}/owner` | owner (token) | owner profile, masked email/phone, service center, mileage |
+| PUT | `/api/vehicle/{vin}/odometer` | owner (token) | owner enters current mileage (can't go down) |
+| GET | `/api/service-centers` | anyone | list of dealerships |
+| PUT | `/api/vehicle/{vin}/service-center` | owner (token) | change preferred service center (history kept) |
+
+**Private endpoints** need the header `Authorization: Bearer <token>`.
+On http://localhost:8000/docs: run `verify-otp` with code `1234`, copy the token,
+click **Authorize** at the top, paste it, then try the private endpoints.
 
 Try Sarah's car: http://localhost:8000/api/vehicle/1HGCV1F37LA012345
 (`"source": "live"` means it came from NHTSA just now; `"cached"` means our saved copy.)
@@ -66,6 +77,8 @@ backend/
     vin.py       # VIN check-digit validation
     nhtsa.py     # NHTSA VIN decoder + recalls, with saved-copy fallback
     privacy.py   # masks emails and phone numbers
+    auth.py      # OTP codes, session tokens, the privacy lock
+    schedule.py  # starting service items for a newly registered car
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

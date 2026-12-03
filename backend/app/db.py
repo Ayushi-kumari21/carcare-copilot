@@ -36,6 +36,7 @@ def connect(db_path: Path | str | None = None) -> sqlite3.Connection:
 # older database files, so nobody has to delete their local database.
 ADDED_COLUMNS = [
     ("vehicles", "nhtsa_fetched_at", "TEXT"),
+    ("vehicles", "odometer_estimated", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
