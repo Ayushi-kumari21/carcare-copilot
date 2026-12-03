@@ -225,23 +225,26 @@ def seed(conn, today: date | None = None) -> None:
     conn.executemany(
         "INSERT INTO recalls (vin, campaign, component, summary, remedy, source) VALUES (?,?,?,?,?,?)",
         [(SARAH_VIN, *r, "nhtsa_snapshot") for r in SARAH_RECALLS])
+    inspected = ago(18)            # last inspection visit at Apex (pads + battery checked, ~400 mi ago)
     sarah_items = [
-        # item, last_done_mi, last_done_date, measured, measured_at_mi, finding
+        # item, last_done_mi, last_done_date, measured, measured_at_mi, finding, source, checked_on
         ("brakes", None, None, 3.1, odo - 400,
-         "Pads measured 3.1 mm at the last visit (replace at 3 mm, new pads are 10 mm)."),
+         "Pads measured 3.1 mm at the last visit (replace at 3 mm, new pads are 10 mm).",
+         "measured", inspected),
         ("oil", odo - 8700, ago(200).isoformat(), None, None,
-         "Last changed 8,700 miles ago (interval 7,500). Oil life low."),
+         "Last changed 8,700 miles ago (interval 7,500). Oil life low.", "record", ago(200)),
         ("tires", odo - 7040, ago(200).isoformat(), None, None,
-         "Front tires 5/32\", rear 7/32\". Rotation due in about 460 miles."),
+         "Front tires 5/32\", rear 7/32\". Rotation due in about 460 miles.", "record", ago(200)),
         ("battery", None, ago(1220).isoformat(), None, None,
-         "Battery tested healthy at the last visit (installed about 3 years 4 months ago)."),
+         "Battery tested healthy at the last visit (installed about 3 years 4 months ago).",
+         "measured", inspected),
         ("cabin", odo - 13000, ago(400).isoformat(), None, None,
-         "Replaced 13,000 miles ago. Due in about 2,000 miles."),
+         "Replaced 13,000 miles ago. Due in about 2,000 miles.", "record", ago(400)),
     ]
     conn.executemany(
         "INSERT INTO vehicle_items (vin, item_id, last_done_mi, last_done_date, measured_value, "
-        "measured_at_mi, finding) VALUES (?,?,?,?,?,?,?)",
-        [(SARAH_VIN, *row) for row in sarah_items])
+        "measured_at_mi, finding, data_source, checked_on, checked_by) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [(SARAH_VIN, *row[:6], row[6], row[7].isoformat(), "apex") for row in sarah_items])
 
     _seed_background(conn, rng, today)
 

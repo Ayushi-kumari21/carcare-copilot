@@ -74,6 +74,25 @@ def _status(db, vin, item_id):
     return None
 
 
+def source_view(db, row) -> dict:
+    """Where this item's finding comes from, so the customer knows what is measured and what is a guess."""
+    kind = row["data_source"] or ("estimate" if (row["finding"] or "").startswith("Estimated") else "record")
+    dealer = None
+    if row["checked_by"]:
+        d = db.execute("SELECT name FROM dealers WHERE id = ?", (row["checked_by"],)).fetchone()
+        dealer = d["name"] if d else None
+    when = date.fromisoformat(row["checked_on"]) if row["checked_on"] else None
+    when_text = f"{when:%b} {when.day}, {when.year}" if when else None
+    at = " ".join(x for x in (f"at {dealer}" if dealer else None, f"on {when_text}" if when_text else None) if x)
+    if kind == "measured":
+        label = f"Measured {at}".strip() if at else "Measured at your last visit"
+    elif kind == "record":
+        label = f"From your service record {at}".strip() if at else "From your service record"
+    else:
+        label = "Estimate from your mileage. We'll check it at your next visit."
+    return {"type": kind, "label": label, "dealer": dealer, "date": row["checked_on"]}
+
+
 def item_view(db, car, row, on: date) -> dict:
     """One service item, with urgency and the safety lock applied."""
     d = health.due(row, car["odometer_mi"], car["miles_per_day"], on)
@@ -94,6 +113,7 @@ def item_view(db, car, row, on: date) -> dict:
         "lockReason": "Safety item due within 30 days: we never suggest waiting on it." if locked else None,
         "canDefer": not locked and status is None,
         "finding": row["finding"],
+        "source": source_view(db, row),
         "why": row["why"],
         "milesLeft": d.miles_left,
         "daysLeft": d.days_left,

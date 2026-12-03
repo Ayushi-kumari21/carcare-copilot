@@ -238,3 +238,13 @@ def test_old_database_gets_per_dealer_prices(tmp_path):
     seed_if_empty(path)
     with connect(path) as db:
         assert db.execute("SELECT COUNT(*) FROM part_options WHERE dealer_id='prime'").fetchone()[0] == 12
+
+
+# ---------- where each finding comes from ----------
+
+def test_each_item_says_where_its_data_comes_from(client):
+    items = by_id(get_card(client))           # today = 2026-12-02
+    assert items["brakes"]["source"] == {"type": "measured", "label": "Measured at Apex Honda on Nov 14, 2026",
+                                         "dealer": "Apex Honda", "date": "2026-11-14"}
+    assert items["oil"]["source"]["type"] == "record"
+    assert items["oil"]["source"]["label"] == "From your service record at Apex Honda on May 16, 2026"
