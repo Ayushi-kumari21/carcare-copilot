@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, bookings, deferrals, demo, health_card, nhtsa
+from app import auth, bookings, dealer, deferrals, demo, health_card, nhtsa
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -406,3 +406,54 @@ def simulate_time(body: SimulateIn = SimulateIn(), db=Depends(get_db)):
 def reset_demo():
     """Put the whole demo back to the start, dated today. Everyone has to log in again."""
     return demo.reset_demo()
+
+
+
+# ---------- Step 11: dealer console ----------
+
+Store = Literal["apex", "prime", "all"]
+STORE_HELP = "apex, prime, or all (All Regional Stores)"
+
+
+@app.get("/api/dealer/stores", tags=["dealer"])
+def dealer_stores(db=Depends(get_db)):
+    """Options for the dealer switcher."""
+    return dealer.stores(db)
+
+
+@app.get("/api/dealer/summary", tags=["dealer"])
+def dealer_summary(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """The big numbers: upcoming bookings, money recovered and recoverable, honesty score, active promises."""
+    return dealer.summary(db, store)
+
+
+@app.get("/api/dealer/bookings", tags=["dealer"])
+def dealer_inbox(store: Store = Query(default="all", description=STORE_HELP),
+                 status: Literal["all", "confirmed", "completed", "cancelled"] = "all",
+                 limit: int = Query(default=50, ge=1, le=500), db=Depends(get_db)):
+    """Booking inbox: upcoming first, then the most recent. Reminder comebacks carry a badge."""
+    return dealer.inbox(db, store, status, limit)
+
+
+@app.get("/api/dealer/declines", tags=["dealer"])
+def dealer_declines(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """Why customers said "Not now": by reason, by item, outcomes, and the latest 10."""
+    return dealer.declines(db, store)
+
+
+@app.get("/api/dealer/honesty", tags=["dealer"])
+def dealer_honesty(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """Of the "safe until" promises that ended, how many customers came back."""
+    return dealer.honesty(db, store)
+
+
+@app.get("/api/dealer/promises", tags=["dealer"])
+def dealer_promises(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """Active "safe until" promises, soonest first (who gets a reminder next)."""
+    return dealer.promises(db, store)
+
+
+@app.get("/api/dealer/roi-defaults", tags=["dealer"])
+def dealer_roi(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """Starting values for the ROI calculator sliders."""
+    return dealer.roi_defaults(db, store)

@@ -262,7 +262,7 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
             "total_usd, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (bid, vin, cust_id, dealer_id, _slot_label(day, t := rng.choice(SLOT_TIMES)),
              json.dumps(items), None, sum(BACKGROUND_PRICES[i] for i in items),
-             status, source, _dt(day, rng.randint(8, 17))))
+             status, source, _dt(min(day, today), rng.randint(8, 17))))   # upcoming ones were booked "today"
         conn.execute("UPDATE bookings SET slot_at = ? WHERE id = ?", (slot_at(day, t), bid))
         return bid
 

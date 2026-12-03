@@ -68,6 +68,40 @@ def _mark_done(db, booking, done_on: date, odo_then: int) -> None:
                (done_on.isoformat(), booking["vin"], done_on.isoformat()))
 
 
+COMEBACK_PERCENT = 70
+
+
+def _background_comebacks(db, new: date) -> int:
+    """Background demo customers (not Sarah, not real sign-ups) whose promise expired:
+    about 70% book within 1-7 days of the reminder."""
+    from app.seed import BACKGROUND_PRICES, SARAH_VIN
+    rows = db.execute(
+        """SELECT dc.*, d.id AS decline_id, d.customer_id FROM deferral_contracts dc
+           JOIN declines d ON d.id = dc.decline_id JOIN customers c ON c.id = d.customer_id
+           WHERE dc.status = 'expired' AND d.outcome = 'pending' AND dc.vin != ?
+             AND c.email LIKE '%@example.com'""", (SARAH_VIN,)).fetchall()
+    n = 0
+    for c in rows:
+        if (c["id"] * 37) % 100 >= COMEBACK_PERCENT:
+            continue
+        back_on = date.fromisoformat(c["expired_at"][:10]) + timedelta(days=c["id"] % 7 + 1)
+        if back_on >= new:
+            continue
+        num = db.execute("SELECT MAX(CAST(SUBSTR(id, 3) AS INTEGER)) FROM bookings").fetchone()[0] or 1000
+        bid = f"BK{num + 1}"
+        db.execute(
+            "INSERT INTO bookings (id, vin, customer_id, dealer_id, slot, slot_at, item_ids, total_usd, status, "
+            "source, created_at) VALUES (?,?,?,?,?,?,?,?, 'completed', 'reminder', ?)",
+            (bid, c["vin"], c["customer_id"], c["dealer_id"], f"{back_on:%a, %b} {back_on.day} · 10:30 AM",
+             f"{back_on.isoformat()}T10:30", json.dumps([c["item_id"]]),
+             BACKGROUND_PRICES.get(c["item_id"], 150), _stamp(back_on)))
+        db.execute("UPDATE deferral_contracts SET status = 'converted' WHERE id = ?", (c["id"],))
+        db.execute("UPDATE declines SET outcome = 'recovered', resolved_at = ?, booking_id = ? WHERE id = ?",
+                   (_stamp(back_on, 12), bid, c["decline_id"]))
+        n += 1
+    return n
+
+
 def simulate(db: sqlite3.Connection, days: int) -> dict:
     old = health_card.today(db)
     new = old + timedelta(days=days)
@@ -107,6 +141,10 @@ def simulate(db: sqlite3.Connection, days: int) -> dict:
         _send_reminder(db, c, customer, dealer, item, stamp)
         expired.append({"contractId": c["id"], "vin": c["vin"], "itemId": c["item_id"], "customer": customer["name"]})
 
+    # 3b. Other demo customers react to their reminders like real people: most come back
+    #     within a week (fixed pattern, so every run of the demo looks the same).
+    comebacks = _background_comebacks(db, new)
+
     # 4. Customers who never came back.
     lost = db.execute(
         """UPDATE declines SET outcome = 'lost', resolved_at = ?
@@ -143,6 +181,7 @@ def simulate(db: sqlite3.Connection, days: int) -> dict:
         "remindersSent": len(expired),
         "stillSafe": still_safe,
         "bookingsCompleted": completed,
+        "otherCustomersCameBack": comebacks,
         "declinesLost": lost,
         "summary": " ".join(parts),
     }
