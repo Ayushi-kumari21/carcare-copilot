@@ -1,0 +1,149 @@
+"""Builds the private health card for one car (steps 6 and 7).
+
+Shape matches the customer app's mock data (owner, odometer, items with urgency,
+safety, finding, why, costNow, skipCost, options) plus the new honesty fields.
+"""
+import json
+import sqlite3
+from datetime import date
+
+from app import health, nhtsa
+from app.privacy import mask_email, mask_phone
+
+COST_NOTE = ("Sample prices for the prototype. In production these ranges come from the "
+             "dealer's own repair-order history.")
+
+
+def today(db: sqlite3.Connection) -> date:
+    return date.fromisoformat(db.execute("SELECT today FROM app_clock").fetchone()["today"])
+
+
+def _costs(db, item_id):
+    rows = db.execute("SELECT * FROM skip_costs WHERE item_id = ? ORDER BY months", (item_id,)).fetchall()
+    by_month = {r["months"]: r for r in rows}
+    skip = {str(m): {"min": r["cost_min"], "max": r["cost_max"], "risk": r["risk"]}
+            for m, r in by_month.items() if m > 0}
+    now = by_month[0]["cost_min"] if 0 in by_month else None
+    return now, skip
+
+
+def _options(db, item_id):
+    rows = db.execute("SELECT * FROM part_options WHERE item_id = ? ORDER BY sort_order", (item_id,)).fetchall()
+    return [{"id": r["option_key"], "label": r["label"], "partsType": r["parts_type"], "price": r["price"],
+             "warranty": r["warranty"], "note": r["note"]} for r in rows]
+
+
+def _status(db, vin, item_id):
+    contract = db.execute(
+        "SELECT * FROM deferral_contracts WHERE vin = ? AND item_id = ? AND status = 'active' ORDER BY id DESC",
+        (vin, item_id)).fetchone()
+    if contract:
+        return {"type": "deferred", "untilDate": contract["safe_until_date"],
+                "untilMiles": contract["safe_until_mi"], "contractId": contract["id"]}
+    for b in db.execute("SELECT * FROM bookings WHERE vin = ? AND status = 'confirmed' ORDER BY created_at DESC", (vin,)):
+        if item_id in json.loads(b["item_ids"]):
+            return {"type": "booked", "slot": b["slot"], "bookingId": b["id"]}
+    return None
+
+
+def item_view(db, car, row, on: date) -> dict:
+    """One service item, with urgency and the safety lock applied."""
+    d = health.due(row, car["odometer_mi"], car["miles_per_day"], on)
+    level = health.urgency(d.days_left, row["is_safety"])
+    locked = health.is_locked(d.days_left, row["is_safety"])
+    status = _status(db, car["vin"], row["item_id"])
+    cost_now, skip = _costs(db, row["item_id"])
+    return {
+        "id": row["item_id"],
+        "name": row["name"],
+        "icon": row["icon"],
+        "urgency": level,
+        "safety": bool(row["is_safety"]),
+        "locked": locked,
+        "lockReason": "Safety item due within 30 days: we never suggest waiting on it." if locked else None,
+        "canDefer": not locked and status is None,
+        "finding": row["finding"],
+        "why": row["why"],
+        "milesLeft": d.miles_left,
+        "daysLeft": d.days_left,
+        "dueText": health.due_text(d),
+        "advice": health.advice(level, locked, d.days_left),
+        "status": status,
+        "costNow": cost_now,
+        "skipCost": skip,
+        "options": _options(db, row["item_id"]),
+    }
+
+
+def build(db: sqlite3.Connection, vin: str) -> dict:
+    on = today(db)
+    car = db.execute("SELECT * FROM vehicles WHERE vin = ?", (vin,)).fetchone()
+    owner = db.execute(
+        "SELECT c.*, d.name AS dealer_name FROM customers c JOIN dealers d ON d.id = c.dealer_id WHERE c.id = ?",
+        (car["customer_id"],)).fetchone()
+    rows = db.execute(
+        """SELECT vi.*, sc.* FROM vehicle_items vi JOIN service_catalog sc ON sc.id = vi.item_id
+           WHERE vi.vin = ? ORDER BY sc.sort_order""", (vin,)).fetchall()
+    items = [item_view(db, car, r, on) for r in rows]
+    items.sort(key=lambda i: (health.URGENCY_ORDER[i["urgency"]], i["daysLeft"] if i["daysLeft"] is not None else 10**6))
+
+    counts = {lvl: sum(1 for i in items if i["urgency"] == lvl) for lvl in health.URGENCY_ORDER}
+    labels = {"critical": "critical", "high": "high", "medium": "medium", "low": "can wait"}
+    summary_text = " · ".join(f"{n} {labels[lvl]}" for lvl, n in counts.items() if n)
+
+    recalls = db.execute("SELECT * FROM recalls WHERE vin = ? ORDER BY id", (vin,)).fetchall()
+    return {
+        "vin": vin,
+        "today": on.isoformat(),
+        "owner": {"name": owner["name"], "email": mask_email(owner["email"]), "phone": mask_phone(owner["phone"])},
+        "serviceCenter": {"id": owner["dealer_id"], "name": owner["dealer_name"]},
+        "odometer": car["odometer_mi"],
+        "odometerEstimated": bool(car["odometer_estimated"]),
+        "lastService": car["last_service_date"],
+        "summary": {**counts, "text": summary_text},
+        "openRecalls": {
+            "count": len(recalls),
+            "text": f"{len(recalls)} free recall repair{'s' if len(recalls) != 1 else ''} available" if recalls else None,
+            "headlines": [nhtsa.headline(r["summary"]) for r in recalls],
+        },
+        "items": items,
+        "costNote": COST_NOTE,
+    }
+
+
+def budget_options(db: sqlite3.Connection, vin: str, item_id: str, budget: int | None) -> dict | None:
+    """Budget-smart options for one item: what fits, what doesn't, and an honest pick."""
+    on = today(db)
+    car = db.execute("SELECT * FROM vehicles WHERE vin = ?", (vin,)).fetchone()
+    row = db.execute(
+        """SELECT vi.*, sc.* FROM vehicle_items vi JOIN service_catalog sc ON sc.id = vi.item_id
+           WHERE vi.vin = ? AND vi.item_id = ?""", (vin, item_id)).fetchone()
+    if row is None:
+        return None
+    item = item_view(db, car, row, on)
+    options = item["options"]
+    for o in options:
+        o["withinBudget"] = budget is None or o["price"] <= budget
+        o["overBudgetBy"] = 0 if o["withinBudget"] else o["price"] - budget
+
+    fits = [o for o in options if o["withinBudget"]]
+    if budget is None:
+        pick, note = options[0], "Our usual recommendation."
+    elif fits:
+        # Best option that fits: the most complete one within the budget.
+        pick = max(fits, key=lambda o: o["price"])
+        note = f"{pick['label']} fits your ${budget} budget."
+        if pick is not options[0]:
+            note += f" {options[0]['label']} would cost ${options[0]['price'] - pick['price']} more."
+    else:
+        pick = min(options, key=lambda o: o["price"])
+        note = (f"Nothing fits ${budget}. The cheapest safe option is {pick['label']} at ${pick['price']}, "
+                f"${pick['price'] - budget} over your budget.")
+        if item["locked"]:
+            note += " Because this is a safety item, we don't suggest waiting to save money."
+        elif item["canDefer"]:
+            note += " If that's too much right now, you can safely defer it and we'll remind you."
+    for o in options:
+        o["recommended"] = o is pick
+    return {"itemId": item_id, "name": item["name"], "budget": budget, "locked": item["locked"],
+            "canDefer": item["canDefer"], "options": options, "recommendation": note}

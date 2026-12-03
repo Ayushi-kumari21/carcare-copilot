@@ -36,9 +36,9 @@ def test_sarahs_car(db):
     assert owner["dealer_id"] == "apex"
 
 
-def test_sarah_has_four_items_and_brakes_are_safety(db):
+def test_sarah_has_five_items_and_brakes_are_safety(db):
     items = {r["item_id"] for r in db.execute("SELECT item_id FROM vehicle_items WHERE vin = ?", (SARAH_VIN,))}
-    assert items == {"brakes", "oil", "tires", "cabin"}
+    assert items == {"brakes", "oil", "tires", "cabin", "battery"}
     assert one(db, "SELECT is_safety FROM service_catalog WHERE id = 'brakes'") == 1
     assert one(db, "SELECT COUNT(*) FROM service_catalog WHERE is_safety = 1") == 1
 
@@ -47,7 +47,7 @@ def test_prices_match_customer_app(db):
     assert one(db, "SELECT cost_min FROM skip_costs WHERE item_id='brakes' AND months=0") == 289
     assert one(db, "SELECT cost_max FROM skip_costs WHERE item_id='brakes' AND months=6") == 1100
     assert one(db, "SELECT COUNT(*) FROM part_options WHERE item_id='brakes'") == 3
-    for item in ("brakes", "oil", "tires", "cabin"):
+    for item in ("brakes", "oil", "tires", "cabin", "battery"):
         assert one(db, "SELECT COUNT(*) FROM skip_costs WHERE item_id=?", item) == 4
 
 
