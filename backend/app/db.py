@@ -37,6 +37,8 @@ def connect(db_path: Path | str | None = None) -> sqlite3.Connection:
 ADDED_COLUMNS = [
     ("vehicles", "nhtsa_fetched_at", "TEXT"),
     ("vehicles", "odometer_estimated", "INTEGER NOT NULL DEFAULT 0"),
+    ("bookings", "slot_at", "TEXT"),
+    ("bookings", "lines", "TEXT"),
 ]
 
 

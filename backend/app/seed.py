@@ -174,6 +174,11 @@ def _dt(d: date, hour: int = 10, minute: int = 0) -> str:
     return datetime.combine(d, time(hour, minute)).isoformat(timespec="seconds")
 
 
+def slot_at(d: date, t: str) -> str:
+    """(Dec 4, '9:00 AM') -> '2026-12-04T09:00'"""
+    return f"{d.isoformat()}T{datetime.strptime(t, '%I:%M %p'):%H:%M}"
+
+
 def _slot_label(d: date, t: str) -> str:
     return f"{d.strftime('%a, %b')} {d.day} · {t}"
 
@@ -255,9 +260,10 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
         conn.execute(
             "INSERT INTO bookings (id, vin, customer_id, dealer_id, slot, item_ids, option_key, "
             "total_usd, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (bid, vin, cust_id, dealer_id, _slot_label(day, rng.choice(SLOT_TIMES)),
+            (bid, vin, cust_id, dealer_id, _slot_label(day, t := rng.choice(SLOT_TIMES)),
              json.dumps(items), None, sum(BACKGROUND_PRICES[i] for i in items),
              status, source, _dt(day, rng.randint(8, 17))))
+        conn.execute("UPDATE bookings SET slot_at = ? WHERE id = ?", (slot_at(day, t), bid))
         return bid
 
     customers = []

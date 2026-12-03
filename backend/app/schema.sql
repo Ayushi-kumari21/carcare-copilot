@@ -169,6 +169,8 @@ CREATE TABLE IF NOT EXISTS bookings (
     customer_id  INTEGER REFERENCES customers(id),
     dealer_id    TEXT NOT NULL REFERENCES dealers(id),
     slot         TEXT NOT NULL,                   -- display text, e.g. 'Thu, Dec 3 · 9:00 AM'
+    slot_at      TEXT,                            -- the same slot as '2026-12-03T09:00' (used to find free times)
+    lines        TEXT,                            -- JSON: [{"itemId","optionId","label","price"}]
     item_ids     TEXT NOT NULL,                   -- JSON list, e.g. '["brakes","oil"]'
     option_key   TEXT,                            -- chosen budget option, if any
     total_usd    INTEGER NOT NULL DEFAULT 0,
