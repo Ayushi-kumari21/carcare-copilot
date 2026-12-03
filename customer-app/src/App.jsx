@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom'
 import { AppStateProvider, useApp } from './AppState'
-import { resetDemo } from './api'
 import VinScreen from './pages/VinScreen'
 import UnlockScreen from './pages/UnlockScreen'
 import HealthCard from './pages/HealthCard'
@@ -8,6 +7,7 @@ import ItemDetail from './pages/ItemDetail'
 import Booking from './pages/Booking'
 import Outbox from './pages/Outbox'
 import WarningLight from './pages/WarningLight'
+import DemoBar from './components/DemoBar'
 
 // Private pages: only visible after OTP. Otherwise send the user to unlock.
 function Private({ children }) {
@@ -18,7 +18,7 @@ function Private({ children }) {
 }
 
 function Header() {
-  const { car, verified, outbox, reset } = useApp()
+  const { car, verified } = useApp()
   const navigate = useNavigate()
   return (
     <header className="header">
@@ -26,8 +26,7 @@ function Header() {
       <nav>
         {verified && car && <NavLink to="/health">My car</NavLink>}
         {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
-        <NavLink to="/outbox">Outbox{outbox.length > 0 && <span className="pill">{outbox.length}</span>}</NavLink>
-        <button className="link" onClick={() => { resetDemo(); reset(); navigate('/') }}>Reset</button>
+        <NavLink to="/outbox">Outbox</NavLink>
       </nav>
     </header>
   )
@@ -38,6 +37,7 @@ export default function App() {
     <AppStateProvider>
       <BrowserRouter>
         <Header />
+        <DemoBar />
         <main className="container">
           <Routes>
             <Route path="/" element={<VinScreen />} />

@@ -120,3 +120,43 @@ select { appearance: auto; }
 .spinner { display: flex; align-items: center; gap: .5rem; color: var(--muted); padding: 1rem 0; }
 .dot { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--brand); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.recall + .recall { margin-top: .5rem; }
+.source { font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: .4rem; }
+.source.live { color: var(--green); background: var(--green-bg); }
+.source.cached { color: var(--muted); background: #f1f5f9; }
+
+.mileage-link { display: block; font-weight: 500; margin-top: 2px; text-align: left; }
+.stats > .mileage-edit { grid-column: 1 / -1; order: 1; }
+.mileage-edit input { padding: .4rem .5rem; margin: .3rem 0; }
+.small-btn { padding: .35rem .8rem; font-size: .85rem; }
+.center-row { padding: .7rem 1rem; font-size: .92rem; }
+.center-row .link.small { margin-top: .4rem; }
+
+.summary { font-weight: 600; margin: 0 0 .3rem; }
+.recall-banner { background: var(--orange-bg); border-color: #fed7aa; cursor: pointer; padding: .7rem 1rem; }
+.cost-note { font-size: .75rem; color: var(--muted); text-align: center; margin: .4rem 0 0; }
+.advice { background: #eff6ff; border-radius: 10px; padding: .5rem .7rem; font-size: .9rem; }
+.recommendation { font-size: .9rem; font-weight: 600; margin-top: .6rem; }
+.tags { display: flex; gap: .3rem; flex-wrap: wrap; margin: .25rem 0; }
+.rec-tag, .tag { font-size: .7rem; font-weight: 700; border-radius: 99px; padding: 1px 8px; }
+.rec-tag { color: white; background: var(--brand); }
+.tag { color: #334155; background: #e2e8f0; }
+.budget-link { display: block; margin: .8rem auto 0; font-weight: 600; }
+.budget-box { margin-top: .8rem; display: flex; flex-direction: column; gap: .3rem; }
+.contract-text { font-weight: 700; margin: .3rem 0 0; }
+.deferred-note { background: #f1f5f9; }
+.days { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; }
+.day { flex: 0 0 auto; border: 1.5px solid var(--border); background: white; border-radius: 10px; padding: .5rem .7rem; cursor: pointer; font-size: .82rem; }
+.day.selected { border-color: var(--brand); background: #eff6ff; color: var(--brand); font-weight: 700; }
+
+/* Demo controls strip (not part of the real product) */
+.demo-bar { background: #fef3c7; border-bottom: 1px solid #fde68a; font-size: .8rem; padding: .35rem 1rem; }
+.demo-row { max-width: 480px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.demo-controls { display: flex; align-items: center; gap: .3rem; }
+.demo-controls input { width: 3.6rem; padding: .2rem .3rem; font-size: .8rem; border-radius: 6px; }
+.demo-btn { background: #92400e; color: white; border: none; border-radius: 6px; padding: .25rem .5rem; font-size: .75rem; font-weight: 600; cursor: pointer; }
+.demo-btn.ghost { background: transparent; color: #92400e; border: 1px solid #92400e; }
+.demo-result { max-width: 480px; margin: .35rem auto 0; background: white; border-radius: 8px; padding: .4rem .6rem; }
+.demo-result .link { margin-left: .4rem; }
+.source-label { font-size: .72rem; color: var(--muted); margin: 0; }

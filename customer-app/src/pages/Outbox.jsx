@@ -1,21 +1,35 @@
-// Screen 7: Outbox. Every SMS and email the app "sent" (so judges can see it).
+// Screen 7: Outbox. Every text and email the backend "sent" for this car (so judges can see it).
+import { useEffect, useState } from 'react'
 import { useApp } from '../AppState'
-import { Card } from '../components/ui'
+import { getOutbox } from '../api'
+import { Card, Spinner } from '../components/ui'
+
+const KIND_LABEL = { otp: 'Login code', deferral: 'Reminder set', booking: 'Booking', reminder: 'Reminder' }
 
 export default function Outbox() {
-  const { outbox } = useApp()
+  const { car, verified, dataVersion } = useApp()
+  const [messages, setMessages] = useState(null)
+
+  useEffect(() => {
+    if (car && verified) getOutbox(car.vin).then(setMessages).catch(() => setMessages([]))
+  }, [car, verified, dataVersion])
+
   return (
     <>
       <h1>Outbox</h1>
       <p className="muted">Texts and emails sent to the customer during this demo.</p>
-      {outbox.length === 0 && <Card className="center muted">No messages yet. Book a service or defer an item.</Card>}
-      {outbox.map((m) => (
+      {!(car && verified) && <Card className="center muted">Unlock a car to see its messages.</Card>}
+      {car && verified && !messages && <Spinner />}
+      {messages?.length === 0 && <Card className="center muted">No messages yet. Book a service or defer an item.</Card>}
+      {messages?.map((m) => (
         <Card key={m.id} className={'msg ' + m.channel}>
           <div className="row between small">
             <b>{m.channel === 'sms' ? '💬 SMS' : '✉️ Email'} → {m.to}</b>
-            <span className="muted">{m.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            <span className="muted">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
-          <p>{m.text}</p>
+          {m.kind && <div className="small muted">{KIND_LABEL[m.kind] || m.kind}</div>}
+          {m.subject && <p><b>{m.subject}</b></p>}
+          <p>{m.body}</p>
         </Card>
       ))}
     </>

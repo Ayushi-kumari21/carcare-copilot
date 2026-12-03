@@ -2,37 +2,47 @@
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
+import MileageBox from '../components/MileageBox'
+import ServiceCenterRow from '../components/ServiceCenterRow'
 import { Card, Spinner, UrgencyBadge, URGENCY, money } from '../components/ui'
 
 export default function HealthCard() {
-  const { car, deferrals, bookings } = useApp()
-  const { data, error } = useHealth()
+  const { car } = useApp()
+  const { data, error, reload } = useHealth()
   const navigate = useNavigate()
 
   if (error) return <p className="error">{error}</p>
   if (!data) return <Spinner text="Loading your car's health…" />
 
-  const deferredIds = deferrals.map((d) => d.itemId)
-  const bookedIds = bookings.flatMap((b) => b.itemIds)
-  const totalNow = data.items.reduce((s, i) => s + i.costNow, 0)
+  const toFix = data.items.filter((i) => i.costNow > 0)
+  const totalNow = toFix.reduce((s, i) => s + i.costNow, 0)
 
   return (
     <>
       <p className="muted">Hi {data.owner.name.split(' ')[0]} 👋</p>
       <h1>{car.year} {car.make} {car.model}</h1>
+      {data.summary && <p className="summary">{data.summary.text}</p>}
       <div className="stats">
-        <div><span>Odometer</span>{data.odometer.toLocaleString()} mi</div>
+        <MileageBox vin={car.vin} onUpdated={reload} />
         <div><span>Last service</span>{data.lastService}</div>
-        <div><span>Due items</span>{data.items.length}</div>
+        <div><span>Items</span>{data.items.length}</div>
       </div>
+
+      <ServiceCenterRow vin={car.vin} onChanged={reload} />
+
+      {data.openRecalls?.count > 0 && (
+        <Card className="recall-banner" onClick={() => navigate('/')}>
+          <b>⚠️ {data.openRecalls.text}</b>
+          <div className="small">Recall repairs are free at any Honda dealer.</div>
+        </Card>
+      )}
 
       <div className="legend">
         {Object.keys(URGENCY).map((k) => <UrgencyBadge key={k} level={k} />)}
       </div>
 
       {data.items.map((item) => {
-        const status = bookedIds.includes(item.id) ? '📅 Booked'
-          : deferredIds.includes(item.id) ? '⏸️ Deferred' : null
+        const status = item.status
         return (
           <Card
             key={item.id}
@@ -44,12 +54,19 @@ export default function HealthCard() {
             <div className="item-body">
               <div className="item-title">
                 {item.name}
-                {item.safety && <span className="safety" title="Safety item: cannot be deferred">🔒 Safety</span>}
+                {item.locked && <span className="safety" title={item.lockReason}>🔒 Safety</span>}
               </div>
-              <div className="muted small">{item.finding}</div>
+              <div className="muted small">{item.dueText || item.finding}</div>
+              {item.source?.label && <div className="source-label">{item.source.label}</div>}
               <div className="row between">
                 <UrgencyBadge level={item.urgency} />
-                {status ? <b className="small">{status}</b> : <b>{money(item.costNow)}</b>}
+                {status?.type === 'booked' && <b className="small">📅 Booked for {status.slot}</b>}
+                {status?.type === 'deferred' && <b className="small">⏸️ Deferred until {status.untilDate}</b>}
+                {!status && (item.costNow > 0
+                  ? <b className="small">{item.priceRange && item.priceRange.from < item.priceRange.to
+                    ? `Options from ${money(item.priceRange.from)}`
+                    : money(item.costNow)}</b>
+                  : <b className="small green">✓ Good</b>)}
               </div>
             </div>
           </Card>
@@ -58,10 +75,11 @@ export default function HealthCard() {
 
       <Card className="cta">
         <div>Fix everything today: <b>{money(totalNow)}</b></div>
-        <button className="btn" onClick={() => navigate('/book', { state: { itemIds: data.items.map((i) => i.id) } })}>
+        <button className="btn" onClick={() => navigate('/book', { state: { itemIds: toFix.map((i) => i.id) } })}>
           Book all
         </button>
       </Card>
+      {data.costNote && <p className="cost-note">{data.costNote}</p>}
     </>
   )
 }

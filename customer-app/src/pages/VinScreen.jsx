@@ -6,6 +6,27 @@ import { DEMO_VIN } from '../mockData'
 import { useApp } from '../AppState'
 import { Card, Spinner } from '../components/ui'
 
+// One recall: short headline always visible, full NHTSA text behind "Details".
+function Recall({ recall: r }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="recall">
+      <div className="row between">
+        <b>⚠️ {r.component || 'Safety recall'}</b>
+        <small className="muted">#{r.campaign}</small>
+      </div>
+      <p>{r.headline || r.summary}</p>
+      {open && (
+        <>
+          {r.headline && <p className="small">{r.summary}</p>}
+          {r.remedy && <p className="small muted"><b>Fix:</b> {r.remedy}</p>}
+        </>
+      )}
+      <button className="link small" onClick={() => setOpen(!open)}>{open ? 'Hide details' : 'Details'}</button>
+    </div>
+  )
+}
+
 export default function VinScreen() {
   const { car, setCar } = useApp()
   const [vin, setVin] = useState(car?.vin || '')
@@ -46,7 +67,14 @@ export default function VinScreen() {
       {car && !loading && (
         <>
           <Card>
-            <div className="label">Public vehicle info · NHTSA</div>
+            <div className="row between">
+              <div className="label">Public vehicle info · NHTSA</div>
+              {car.source && (
+                <span className={'source ' + car.source} title={car.fetchedAt ? 'Fetched ' + new Date(car.fetchedAt).toLocaleString() : ''}>
+                  {car.source === 'live' ? '● Live from NHTSA' : 'Saved copy'}
+                </span>
+              )}
+            </div>
             <h2>{car.year} {car.make} {car.model} {car.trim}</h2>
             <div className="specs">
               <div><span>Engine</span>{car.engine}</div>
@@ -57,15 +85,9 @@ export default function VinScreen() {
           </Card>
 
           <Card>
-            <div className="label">Open safety recalls</div>
+            <div className="label">Open safety recalls{car.recalls.length > 0 && ` (${car.recalls.length})`}</div>
             {car.recalls.length === 0 && <p>✅ No open recalls.</p>}
-            {car.recalls.map((r) => (
-              <div key={r.campaign} className="recall">
-                <b>⚠️ {r.component}</b> <small className="muted">#{r.campaign}</small>
-                <p>{r.summary}</p>
-                <p className="muted">Fix: {r.remedy}</p>
-              </div>
-            ))}
+            {car.recalls.map((r) => <Recall key={r.campaign} recall={r} />)}
           </Card>
 
           <Card className="locked">
