@@ -5,14 +5,17 @@ Run it from the backend/ folder with:
 Then open http://localhost:8000/docs to see and try every endpoint.
 """
 from contextlib import asynccontextmanager
+from datetime import date, datetime
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from app import config
-from app import nhtsa
+from app import auth, nhtsa
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
-from app.privacy import mask_email
+from app.privacy import mask_email, mask_phone
+from app.schedule import create_default_items
 from app.vin import is_valid_vin
 from app.seed import seed_if_empty
 
@@ -100,3 +103,175 @@ def lookup_vehicle(vin: str, db=Depends(get_db)):
         "source": source,
         "fetchedAt": car["nhtsa_fetched_at"],
     }
+
+
+# =========================================================
+# Ownership check (OTP). Public endpoints that hand out a token.
+# =========================================================
+
+def _clean_vin(vin: str) -> str:
+    vin = vin.strip().upper()
+    if not is_valid_vin(vin):
+        raise HTTPException(422, "Not a valid VIN.")
+    return vin
+
+
+class SendOtpIn(BaseModel):
+    vin: str
+
+
+class VerifyOtpIn(BaseModel):
+    vin: str
+    code: str
+
+
+class SignupIn(BaseModel):
+    vin: str
+    name: str = Field(min_length=1, max_length=80)
+    email: str
+    phone: str | None = None
+    # Optional: the owner can add/update mileage inside the app later (PUT /odometer).
+    odometer: int | None = Field(default=None, ge=0, le=500_000)
+    # Optional: preferred service center, changeable in the app later (PUT /service-center).
+    dealerId: str | None = None          # defaults to Apex Honda
+
+
+class ServiceCenterIn(BaseModel):
+    dealerId: str
+
+
+class OdometerIn(BaseModel):
+    odometer: int = Field(ge=0, le=500_000)
+
+
+@app.post("/api/auth/send-otp", tags=["auth"])
+def send_otp(body: SendOtpIn, db=Depends(get_db)):
+    """Send the verification code to the owner's email (recorded in the outbox)."""
+    vin = _clean_vin(body.vin)
+    customer = auth.owner_of(db, vin)
+    if customer is None:
+        raise HTTPException(404, "No owner is registered for this VIN yet. Please sign up first.")
+    auth.record_otp_message(db, customer)
+    return {"sentTo": mask_email(customer["email"]), "demoCode": config.DEMO_OTP}
+
+
+@app.post("/api/auth/verify-otp", tags=["auth"])
+def verify_otp(body: VerifyOtpIn, db=Depends(get_db)):
+    """Check the code. Returns a token to send as 'Authorization: Bearer <token>'."""
+    vin = _clean_vin(body.vin)
+    token = auth.check_code(db, vin, body.code)
+    expires = (datetime.now() + auth.TOKEN_LIFETIME).isoformat(timespec="seconds")
+    return {"token": token, "expiresAt": expires}
+
+
+@app.post("/api/auth/signup", tags=["auth"], status_code=201)
+def signup(body: SignupIn, db=Depends(get_db)):
+    """Register the owner of a car that has no owner yet, then send the code."""
+    vin = _clean_vin(body.vin)
+    if not auth.valid_email(body.email):
+        raise HTTPException(422, "Please enter a valid email address.")
+    dealer_id = body.dealerId or "apex"
+    if db.execute("SELECT 1 FROM dealers WHERE id = ?", (dealer_id,)).fetchone() is None:
+        raise HTTPException(422, "Unknown service center.")
+
+    car = db.execute("SELECT * FROM vehicles WHERE vin = ?", (vin,)).fetchone()
+    if car is None:
+        # Not looked up yet: get its public specs from NHTSA first.
+        try:
+            nhtsa.lookup(db, vin)
+        except nhtsa.VinNotFound:
+            raise HTTPException(404, "NHTSA doesn't recognise this VIN.")
+        except nhtsa.NhtsaUnavailable:
+            raise HTTPException(503, "Can't reach NHTSA right now. Try again shortly.")
+        car = db.execute("SELECT * FROM vehicles WHERE vin = ?", (vin,)).fetchone()
+    if car["customer_id"] is not None:
+        # Stops a stranger who read the VIN off the windshield from taking over the car.
+        raise HTTPException(409, "This car already has an owner. Please verify with the code instead.")
+
+    odometer = body.odometer
+    estimated = odometer is None
+    if estimated:
+        # Not given: estimate ~12,000 miles a year until the owner enters it in the app.
+        today = date.fromisoformat(db.execute("SELECT today FROM app_clock").fetchone()["today"])
+        odometer = max(0, (today.year - (car["year"] or today.year) + 1) * 12000)
+
+    cur = db.execute(
+        "INSERT INTO customers (name, email, phone, dealer_id, created_at) VALUES (?,?,?,?,?)",
+        (body.name.strip(), body.email.strip(), (body.phone or "").strip() or None, dealer_id,
+         datetime.now().isoformat(timespec="seconds")))
+    db.execute("UPDATE vehicles SET customer_id = ?, odometer_mi = ?, odometer_estimated = ? WHERE vin = ?",
+               (cur.lastrowid, odometer, int(estimated), vin))
+    create_default_items(db, vin, odometer)
+    customer = auth.owner_of(db, vin)
+    auth.record_otp_message(db, customer)
+    return {"maskedEmail": mask_email(customer["email"]), "otpSent": True, "demoCode": config.DEMO_OTP}
+
+
+# =========================================================
+# Private layer: needs a valid token for this VIN.
+# =========================================================
+
+@app.get("/api/vehicle/{vin}/owner", tags=["private"])
+def owner_profile(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """The verified owner's profile and preferred service center."""
+    row = db.execute(
+        """SELECT c.name, c.email, c.phone, d.id AS dealer_id, d.name AS dealer_name,
+                  v.odometer_mi, v.odometer_estimated
+           FROM vehicles v JOIN customers c ON c.id = v.customer_id JOIN dealers d ON d.id = c.dealer_id
+           WHERE v.vin = ?""",
+        (session["vin"],)).fetchone()
+    return {
+        "name": row["name"],
+        "email": mask_email(row["email"]),
+        "phone": mask_phone(row["phone"]),
+        "serviceCenter": {"id": row["dealer_id"], "name": row["dealer_name"]},
+        "odometer": row["odometer_mi"],
+        "odometerEstimated": bool(row["odometer_estimated"]),
+    }
+
+
+@app.put("/api/vehicle/{vin}/odometer", tags=["private"])
+def update_odometer(vin: str, body: OdometerIn, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """The owner enters their current mileage (from the dashboard)."""
+    car = db.execute("SELECT odometer_mi, odometer_estimated FROM vehicles WHERE vin = ?",
+                     (session["vin"],)).fetchone()
+    was_estimated = bool(car["odometer_estimated"])
+    # Real odometers never go backwards. A guessed one can be corrected either way.
+    if not was_estimated and body.odometer < car["odometer_mi"]:
+        raise HTTPException(422, f"Mileage can't go down. Your last reading was {car['odometer_mi']:,} mi.")
+    db.execute("UPDATE vehicles SET odometer_mi = ?, odometer_estimated = 0 WHERE vin = ?",
+               (body.odometer, session["vin"]))
+    if was_estimated:
+        # Service items were guessed from the old estimate: redo them with the real mileage.
+        db.execute("DELETE FROM vehicle_items WHERE vin = ?", (session["vin"],))
+        create_default_items(db, session["vin"], body.odometer)
+    return {"odometer": body.odometer, "odometerEstimated": False}
+
+
+
+@app.get("/api/service-centers", tags=["public"])
+def service_centers(db=Depends(get_db)):
+    """All dealerships the customer can choose as their service center."""
+    rows = db.execute("SELECT * FROM dealers ORDER BY distance_mi").fetchall()
+    return [
+        {"id": r["id"], "name": r["name"], "address": r["address"],
+         "phone": r["phone"], "distance": f"{r['distance_mi']} mi"}
+        for r in rows
+    ]
+
+
+@app.put("/api/vehicle/{vin}/service-center", tags=["private"])
+def change_service_center(vin: str, body: ServiceCenterIn, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """The owner picks their preferred service center.
+
+    This is the customer's choice, like picking a favourite store, so there is nothing to verify.
+    Past bookings and declines keep the dealer where they happened, so history is preserved.
+    """
+    dealer = db.execute("SELECT id, name FROM dealers WHERE id = ?", (body.dealerId,)).fetchone()
+    if dealer is None:
+        raise HTTPException(422, "Unknown service center.")
+    db.execute("UPDATE customers SET dealer_id = ? WHERE id = ?", (dealer["id"], session["customer_id"]))
+    # Active "safe until" reminders now come from the new service center.
+    db.execute("UPDATE deferral_contracts SET dealer_id = ? WHERE vin = ? AND status = 'active'",
+               (dealer["id"], session["vin"]))
+    return {"serviceCenter": {"id": dealer["id"], "name": dealer["name"]}}

@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
     odometer_mi        INTEGER NOT NULL DEFAULT 0,
     miles_per_day      REAL NOT NULL DEFAULT 30,           -- used by Simulate Time
     last_service_date  TEXT,
-    nhtsa_fetched_at   TEXT                                -- when specs/recalls last came from NHTSA live
+    nhtsa_fetched_at   TEXT,                               -- when specs/recalls last came from NHTSA live
+    odometer_estimated INTEGER NOT NULL DEFAULT 0          -- 1 = we guessed it; the owner hasn't entered it yet
 );
 
 -- Public safety recalls, saved from the NHTSA API so the demo works offline.
