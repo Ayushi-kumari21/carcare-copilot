@@ -19,6 +19,7 @@ export default function Booking() {
   const [confirmed, setConfirmed] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [extraIds, setExtraIds] = useState([]) // other items the customer chose to add
 
   const loadSlots = useCallback(() => {
     getSlots(car.vin).then((s) => { setSchedule(s); setSlot(null) }).catch((e) => setError(e.message))
@@ -30,10 +31,14 @@ export default function Booking() {
   if (!data || !schedule || centers.length === 0) return <Spinner />
 
   // Which items and options are being booked.
-  const itemIds = state?.itemIds || data.items.filter((i) => i.costNow > 0).map((i) => i.id)
+  const baseIds = state?.itemIds || data.items.filter((i) => ['critical', 'high'].includes(i.urgency) && i.costNow > 0 && !i.status).map((i) => i.id)
+  const itemIds = [...baseIds, ...extraIds]
+  // Other open items the customer can add if they want (never added by default).
+  const addable = data.items.filter((i) => !itemIds.includes(i.id) && i.costNow > 0 && !i.status)
   const items = data.items.filter((i) => itemIds.includes(i.id))
   // The chosen option only applies when booking a single item; otherwise best quality.
-  const optionFor = () => (itemIds.length === 1 && state?.optionId) || undefined
+  // The option picked on the item page applies to that item; everything else uses best quality.
+  const optionFor = (i) => (baseIds.length === 1 && i.id === baseIds[0] && state?.optionId) || undefined
   const priceOf = (i) => i.options.find((o) => o.id === optionFor(i))?.price ?? i.costNow
   const total = items.reduce((s, i) => s + priceOf(i), 0)
   const center = centers.find((c) => c.id === schedule.serviceCenter.id)
@@ -81,11 +86,24 @@ export default function Booking() {
     <>
       <button className="link back" onClick={() => navigate(-1)}>← Back</button>
       <h1>Book service</h1>
+      <div className="split booking-layout">
+      <section className="col">
       <Card>
         <div className="label">What we'll do</div>
         {items.map((i) => (
           <div key={i.id} className="row between"><span>{i.icon} {i.name}</span><b>{money(priceOf(i))}</b></div>
         ))}
+        {addable.length > 0 && (
+          <div className="addable">
+            <div className="small muted">Want to add anything else while you're there?</div>
+            {addable.map((i) => (
+              <button key={i.id} className="add-chip" onClick={() => setExtraIds([...extraIds, i.id])}>
+                + {i.icon} {i.name} · {money(i.costNow)}
+              </button>
+            ))}
+          </div>
+        )}
+        {extraIds.length > 0 && <button className="link small" onClick={() => setExtraIds([])}>Remove added items</button>}
         <hr />
         <div className="row between"><b>Estimated total</b><b>{money(total)}</b></div>
         {data.costNote && <p className="cost-note">{data.costNote}</p>}
@@ -99,6 +117,8 @@ export default function Booking() {
         <p className="small muted">{schedule.serviceCenter.address}</p>
       </Card>
 
+      </section>
+      <section className="col">
       <Card>
         <div className="label">Pick a day</div>
         <div className="days">
@@ -123,6 +143,8 @@ export default function Booking() {
       <button className="btn full" disabled={!slot || busy || items.length === 0} onClick={confirm}>
         {busy ? 'Booking…' : slot ? `Confirm ${slot.label}` : 'Pick a time'}
       </button>
+      </section>
+      </div>
     </>
   )
 }

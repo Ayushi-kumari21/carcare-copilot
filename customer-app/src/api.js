@@ -204,10 +204,28 @@ export async function getServiceCenters() {
   return serviceCenters
 }
 
+// Warning-light answers come from the 3 local samples in mockData.js for now.
+// Photo recognition is Member 3's part; swap this for their endpoint when it's ready.
 export async function analyzeWarningLight(sampleId) {
-  if (!USE_MOCK) return http('/api/warning-light', { method: 'POST', body: JSON.stringify({ sampleId }) })
-  await wait(800)
-  return warningLightSamples.find((s) => s.id === sampleId) || warningLightSamples[0]
+  const local = () => warningLightSamples.find((s) => s.id === sampleId) || warningLightSamples[0]
+  if (USE_MOCK) { await wait(800); return local() }
+  // Use the backend when it has the endpoint; otherwise fall back to the built-in samples.
+  try { return await http('/api/warning-light', { method: 'POST', body: JSON.stringify({ sampleId }) }) } catch { return local() }
+}
+
+// Photo upload: the backend reads it with Claude. Errors: 413 too big, 422 wrong type,
+// 503 (or no endpoint yet) means photo reading is off, so the screen points to the samples.
+export async function analyzeWarningLightPhoto(dataUrl) {
+  if (USE_MOCK) { await wait(800); return { ...warningLightSamples[0], source: 'photo', confidence: 'medium' } }
+  try {
+    return await http('/api/warning-light', { method: 'POST', body: JSON.stringify({ image: dataUrl }) })
+  } catch (e) {
+    if (e.status === 413) throw new Error('That photo is too big (max 5 MB). Try a smaller one.')
+    if (e.status === 422) throw new Error('Please upload a JPEG, PNG, WebP or GIF photo.')
+    const off = new Error("Photo reading isn't available right now. Tap one of the samples instead.")
+    off.unavailable = true
+    throw off
+  }
 }
 
 // ---------- Booking ----------

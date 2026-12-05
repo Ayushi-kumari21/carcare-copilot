@@ -151,12 +151,85 @@ select { appearance: auto; }
 .day.selected { border-color: var(--brand); background: #eff6ff; color: var(--brand); font-weight: 700; }
 
 /* Demo controls strip (not part of the real product) */
-.demo-bar { background: #fef3c7; border-bottom: 1px solid #fde68a; font-size: .8rem; padding: .35rem 1rem; }
-.demo-row { max-width: 480px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.demo-controls { display: flex; align-items: center; gap: .3rem; }
-.demo-controls input { width: 3.6rem; padding: .2rem .3rem; font-size: .8rem; border-radius: 6px; }
-.demo-btn { background: #92400e; color: white; border: none; border-radius: 6px; padding: .25rem .5rem; font-size: .75rem; font-weight: 600; cursor: pointer; }
+.demo-fab { position: fixed; right: 1rem; bottom: 1rem; z-index: 8; background: #0f172a; color: #fde68a; border: none;
+  border-radius: 99px; padding: .45rem .9rem; font-size: .78rem; font-weight: 600; cursor: pointer; opacity: .85;
+  box-shadow: 0 4px 14px rgba(15,23,42,.25); }
+.demo-fab:hover { opacity: 1; }
+.demo-panel { position: fixed; right: 1rem; bottom: 1rem; z-index: 8; width: min(360px, calc(100% - 2rem)); background: #fffbeb;
+  border: 1px solid #fde68a; border-radius: 14px; padding: .8rem; font-size: .82rem; box-shadow: 0 8px 24px rgba(15,23,42,.2);
+  display: flex; flex-direction: column; gap: .5rem; }
+.demo-row { display: flex; flex-direction: column; gap: .4rem; }
+.demo-controls { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+.demo-controls input { width: 3.6rem; padding: .25rem .3rem; font-size: .8rem; border-radius: 6px; }
+.demo-btn { background: #92400e; color: white; border: none; border-radius: 6px; padding: .3rem .55rem; font-size: .75rem; font-weight: 600; cursor: pointer; }
 .demo-btn.ghost { background: transparent; color: #92400e; border: 1px solid #92400e; }
-.demo-result { max-width: 480px; margin: .35rem auto 0; background: white; border-radius: 8px; padding: .4rem .6rem; }
+.demo-result { background: white; border-radius: 8px; padding: .4rem .6rem; }
 .demo-result .link { margin-left: .4rem; }
+.demo-vin { display: block; margin: .6rem auto 0; }
 .source-label { font-size: .72rem; color: var(--muted); margin: 0; }
+
+/* ---------- Laptop layout (960px and wider) ----------
+   Phones keep the single column above. On wide screens the page uses the
+   full width with two columns, so nothing sits in a thin strip in the middle. */
+.desktop-only { display: none; }
+
+/* Phone: show the service items before the "Fix everything" bar */
+.health-layout { display: flex; flex-direction: column; }
+.health-layout .side { display: contents; }
+.health-layout .main { order: 1; }
+.health-layout .cta, .health-layout .cost-note { order: 2; }
+.btn { white-space: nowrap; }
+
+@media (min-width: 960px) {
+  .container { max-width: 1180px; padding: 1.5rem 2rem 3rem; }
+  .header { padding-left: max(1rem, calc((100% - 1180px) / 2 + 2rem)); padding-right: max(1rem, calc((100% - 1180px) / 2 + 2rem)); }
+  .health-layout { display: grid; }
+  .health-layout .side { display: block; }
+  h1 { font-size: 1.8rem; }
+  .desktop-only { display: block; }
+
+  .split { display: grid; gap: 1.75rem; align-items: start; }
+  .split > * { min-width: 0; }
+
+  /* Health card: car summary on the left, service items on the right */
+  .health-layout { grid-template-columns: 360px 1fr; }
+  .health-layout .side { position: sticky; top: 4.5rem; }
+  .health-layout .legend { margin-top: 0; }
+  .items-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+  .items-grid .item { margin: 0 0 1rem; }
+
+  /* Item detail: findings + cost of skipping | options + buttons */
+  .detail-layout { grid-template-columns: 1fr 1fr; margin-top: .5rem; }
+  .detail-layout .side-right { position: sticky; top: 4.5rem; }
+  .detail-layout .card:first-child { margin-top: 0; }
+
+  .vin-layout, .booking-layout, .light-layout { grid-template-columns: 1fr 1fr; }
+  .vin-layout .col:last-child { padding-top: 4.6rem; }
+  .booking-layout .card:first-child, .light-layout .card:first-child { margin-top: 0; }
+  .slots { grid-template-columns: repeat(4, 1fr); }
+
+  .outbox-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+  .outbox-grid .card { margin: 0 0 1rem; }
+
+  .narrow { max-width: 480px; margin: 0 auto; }
+
+  /* Popup in the middle of the screen instead of a bottom sheet */
+  .modal-bg { align-items: center; }
+  .modal { border-radius: 18px; max-width: 520px; }
+
+  .item:hover { transform: translateY(-2px); }
+}
+.how-it-works ol { margin: .2rem 0 .6rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .5rem; }
+@media (min-width: 960px) { .vin-layout .how-it-works { margin-top: 0; } }
+.fab-date { display: none; }
+@media (min-width: 960px) { .fab-date { display: inline; } }
+.cta-sub { color: #cbd5e1; margin-top: .15rem; }
+.addable { margin-top: .6rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.addable .small { width: 100%; }
+.add-chip { border: 1.5px dashed var(--border); background: white; border-radius: 99px; padding: .25rem .65rem; font-size: .8rem; cursor: pointer; }
+.add-chip:hover { border-color: var(--brand); color: var(--brand); }
+
+/* Signup */
+.perks { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .35rem; }
+.field { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; }
+.field i { font-weight: 400; font-style: normal; }

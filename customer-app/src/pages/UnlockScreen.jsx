@@ -54,7 +54,7 @@ export default function UnlockScreen() {
       })
       setSentTo(res.maskedEmail); setDemoCode(res.demoCode)
     } catch (err) {
-      setError(err.status === 409 ? 'This car already has an owner. Go back and look it up again.' : err.message)
+      setError(err.status === 409 ? 'This car is already linked to a CarCare account. Go back and look it up again to sign in.' : err.message)
     }
     setBusy(false)
   }
@@ -63,9 +63,9 @@ export default function UnlockScreen() {
   const showOtp = car.hasOwner || sentTo
 
   return (
-    <>
+    <div className="narrow">
       <button className="link back" onClick={() => navigate('/')}>← Back</button>
-      <h1>{showOtp ? 'Verify it’s you' : 'Add your car'}</h1>
+      <h1>{showOtp ? 'Verify it’s you' : 'Create your CarCare account'}</h1>
       <p className="muted">{car.year} {car.make} {car.model} · <code>{car.vin}</code></p>
 
       {showOtp ? (
@@ -86,16 +86,25 @@ export default function UnlockScreen() {
         </Card>
       ) : (
         <Card>
-          <p>We don't have an owner for this car yet. Sign up in 20 seconds.</p>
+          <p>Create your free account to see your car's service health.</p>
+          <ul className="perks small">
+            <li>✅ What's due now, and what can wait</li>
+            <li>💲 Clear prices and options before you book</li>
+            <li>🔔 Reminders so nothing gets missed</li>
+          </ul>
           <form onSubmit={submitSignup} className="stack">
-            <input placeholder="Full name" value={form.name} onChange={set('name')} />
-            <input placeholder="Email" type="email" value={form.email} onChange={set('email')} />
-            <input placeholder="Phone (optional)" value={form.phone} onChange={set('phone')} />
-            <button className="btn full" disabled={busy}>{busy ? 'Sending…' : 'Send me a code'}</button>
+            <label className="field"><span>Full name</span>
+              <input placeholder="Jane Doe" autoComplete="name" required value={form.name} onChange={set('name')} /></label>
+            <label className="field"><span>Email</span>
+              <input placeholder="you@example.com" type="email" autoComplete="email" required value={form.email} onChange={set('email')} /></label>
+            <label className="field"><span>Phone <i className="muted">(optional, for text reminders)</i></span>
+              <input placeholder="(555) 123-4567" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} /></label>
+            <button className="btn full" disabled={busy}>{busy ? 'Sending…' : 'Create account'}</button>
           </form>
+          <p className="small muted center">We'll email you a 4-digit code to confirm it's you. We never share your details.</p>
           {error && <p className="error">{error}</p>}
         </Card>
       )}
-    </>
+    </div>
   )
 }

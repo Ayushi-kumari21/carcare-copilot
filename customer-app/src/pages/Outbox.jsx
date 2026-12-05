@@ -21,6 +21,7 @@ export default function Outbox() {
       {!(car && verified) && <Card className="center muted">Unlock a car to see its messages.</Card>}
       {car && verified && !messages && <Spinner />}
       {messages?.length === 0 && <Card className="center muted">No messages yet. Book a service or defer an item.</Card>}
+      <div className="outbox-grid">
       {messages?.map((m) => (
         <Card key={m.id} className={'msg ' + m.channel}>
           <div className="row between small">
@@ -32,6 +33,7 @@ export default function Outbox() {
           <p>{m.body}</p>
         </Card>
       ))}
+      </div>
     </>
   )
 }
