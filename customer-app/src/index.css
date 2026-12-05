@@ -233,3 +233,18 @@ select { appearance: auto; }
 .perks { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .35rem; }
 .field { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; }
 .field i { font-weight: 400; font-style: normal; }
+
+/* Ask Copilot */
+.narrow.wide-ask { max-width: 720px; }
+.suggestions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+.chat { display: grid; gap: 1rem; margin: 1rem 0; }
+.chat-turn { display: grid; gap: .5rem; }
+.bubble.me { justify-self: end; background: var(--brand); color: #fff; padding: .6rem .9rem; border-radius: 14px 14px 4px 14px; max-width: 80%; }
+.bubble.bot { justify-self: start; max-width: 90%; margin: 0; }
+.bubble.bot p { margin: .2rem 0; }
+.bubble.out { background: #f8fafc; }
+.sources { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.source-chip { font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; background: #eef2ff; color: #3730a3; text-decoration: none; }
+a.source-chip:hover { background: #e0e7ff; }
+.ask-form { display: flex; gap: .5rem; position: sticky; bottom: .75rem; }
+.ask-form input { flex: 1; }
