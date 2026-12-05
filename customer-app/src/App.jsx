@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { AppStateProvider, useApp } from './AppState'
 import VinScreen from './pages/VinScreen'
 import UnlockScreen from './pages/UnlockScreen'
@@ -8,6 +8,7 @@ import Booking from './pages/Booking'
 import Outbox from './pages/Outbox'
 import WarningLight from './pages/WarningLight'
 import AskCopilot from './pages/AskCopilot'
+import DealerConsole from './pages/DealerConsole'
 import DemoBar from './components/DemoBar'
 
 // Private pages: only visible after OTP. Otherwise send the user to unlock.
@@ -21,6 +22,15 @@ function Private({ children }) {
 function Header() {
   const { car, verified } = useApp()
   const navigate = useNavigate()
+  const onDealer = useLocation().pathname.startsWith('/dealer')
+  if (onDealer) {
+    return (
+      <header className="header">
+        <div className="brand" onClick={() => navigate('/dealer')}>🚗 CarCare <b>Copilot</b> <span className="brand-tag">Dealer console</span></div>
+        <nav><NavLink to={verified ? '/health' : '/'}>Customer app</NavLink></nav>
+      </header>
+    )
+  }
   return (
     <header className="header">
       <div className="brand" onClick={() => navigate(verified ? '/health' : '/')}>🚗 CarCare <b>Copilot</b></div>
@@ -29,9 +39,16 @@ function Header() {
         {verified && car && <NavLink to="/ask">Ask</NavLink>}
         {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
         {verified && car && <NavLink to="/outbox">Outbox</NavLink>}
+        <NavLink to="/dealer" className="dealer-link">Dealer view</NavLink>
       </nav>
     </header>
   )
+}
+
+// The dealer console uses the full screen width; customer pages keep their own layout.
+function Main({ children }) {
+  const wide = useLocation().pathname.startsWith('/dealer')
+  return <main className={'container' + (wide ? ' wide' : '')}>{children}</main>
 }
 
 export default function App() {
@@ -40,7 +57,7 @@ export default function App() {
       <BrowserRouter>
         <Header />
         <DemoBar />
-        <main className="container">
+        <Main>
           <Routes>
             <Route path="/" element={<VinScreen />} />
             <Route path="/unlock" element={<UnlockScreen />} />
@@ -49,10 +66,11 @@ export default function App() {
             <Route path="/book" element={<Private><Booking /></Private>} />
             <Route path="/warning-light" element={<Private><WarningLight /></Private>} />
             <Route path="/ask" element={<Private><AskCopilot /></Private>} />
-            <Route path="/outbox"element={<Outbox />} />
+            <Route path="/dealer" element={<DealerConsole />} />
+            <Route path="/outbox" element={<Outbox />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
-        </main>
+        </Main>
       </BrowserRouter>
     </AppStateProvider>
   )

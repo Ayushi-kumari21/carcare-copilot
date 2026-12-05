@@ -469,3 +469,16 @@ export async function askCopilot(vin, question) {
     sources: [{ id: `item:${item.id}`, type: 'item', label: item.name }],
   }
 }
+
+// ---------- Dealer console (no login in the demo) ----------
+// store: "apex" | "prime" | "all". Needs the real backend (no mock data for the dealer side).
+const dealer = (path, store) => {
+  if (USE_MOCK) return Promise.reject(new Error('The dealer console needs the backend (set VITE_USE_MOCK=false).'))
+  return http(`/api/dealer/${path}${path.includes('?') ? '&' : '?'}store=${store}`)
+}
+export const getDealerStores = () => (USE_MOCK ? Promise.resolve([]) : http('/api/dealer/stores'))
+export const getDealerSummary = (store) => dealer('summary', store)
+export const getDealerBookings = (store, status = 'all') => dealer(`bookings?status=${status}&limit=50`, store)
+export const getDealerDeclines = (store) => dealer('declines', store)
+export const getDealerPromises = (store) => dealer('promises', store)
+export const getDealerRoiDefaults = (store) => dealer('roi-defaults', store)
