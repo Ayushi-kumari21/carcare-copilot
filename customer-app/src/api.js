@@ -447,3 +447,25 @@ export async function cancelDeferral(vin, id) {
   c.status = 'cancelled'
   return c
 }
+
+// ---------- Ask Copilot ----------
+// Ask a question about this car. Answer: { question, answer, sources: [{ id, type, label }],
+// outOfScope, mode: 'claude'|'rules', note }. sources[].type: car|item|recall|promise|booking;
+// item ids look like "item:brakes". Errors: 401 no/wrong token, 422 empty or over 500 characters.
+export async function askCopilot(vin, question) {
+  if (!USE_MOCK) return http(`/api/vehicle/${vin}/ask`, { method: 'POST', body: JSON.stringify({ question }) })
+  await wait(700)
+  // Mock: very simple rules. Find an item named in the question.
+  const health = await getHealth(vin)
+  const q = question.toLowerCase()
+  const item = health.items.find((i) => q.includes(i.id) || i.name.toLowerCase().split(/\W+/).some((w) => w.length > 3 && q.includes(w)))
+  if (!item) {
+    return { question, answer: "I can only answer questions about your car's service: what's due, prices, recalls and your bookings.", sources: [], outOfScope: true, mode: 'rules', note: null }
+  }
+  const waitText = item.locked ? "This affects your safety, so we won't suggest waiting." : 'You can put this off for a while if you need to.'
+  return {
+    question, outOfScope: false, mode: 'rules', note: null,
+    answer: `${item.name}: ${item.finding} ${waitText} It costs ${item.costNow ? `about $${item.costNow}` : 'nothing right now'}.`,
+    sources: [{ id: `item:${item.id}`, type: 'item', label: item.name }],
+  }
+}

@@ -7,6 +7,7 @@ import ItemDetail from './pages/ItemDetail'
 import Booking from './pages/Booking'
 import Outbox from './pages/Outbox'
 import WarningLight from './pages/WarningLight'
+import AskCopilot from './pages/AskCopilot'
 import DemoBar from './components/DemoBar'
 
 // Private pages: only visible after OTP. Otherwise send the user to unlock.
@@ -25,6 +26,7 @@ function Header() {
       <div className="brand" onClick={() => navigate(verified ? '/health' : '/')}>🚗 CarCare <b>Copilot</b></div>
       <nav>
         {verified && car && <NavLink to="/health">My car</NavLink>}
+        {verified && car && <NavLink to="/ask">Ask</NavLink>}
         {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
         {verified && car && <NavLink to="/outbox">Outbox</NavLink>}
       </nav>
@@ -46,7 +48,8 @@ export default function App() {
             <Route path="/item/:id" element={<Private><ItemDetail /></Private>} />
             <Route path="/book" element={<Private><Booking /></Private>} />
             <Route path="/warning-light" element={<Private><WarningLight /></Private>} />
-            <Route path="/outbox" element={<Outbox />} />
+            <Route path="/ask" element={<Private><AskCopilot /></Private>} />
+            <Route path="/outbox"element={<Outbox />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </main>
