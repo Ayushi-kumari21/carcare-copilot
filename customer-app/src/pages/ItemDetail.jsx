@@ -58,6 +58,8 @@ export default function ItemDetail() {
       <button className="link back" onClick={() => navigate('/health')}>← My car</button>
       <h1>{item.icon} {item.name}</h1>
       <div className="row"><UrgencyBadge level={item.urgency} />{item.locked && <span className="safety">🔒 Safety item</span>}</div>
+      <div className="split detail-layout">
+      <section className="col">
       <Card>
         <p><b>What we found:</b> {item.finding}</p>
         {item.source?.label && <p className="source-label">{item.source.type === 'estimate' ? '📏' : '🔧'} {item.source.label}</p>}
@@ -85,6 +87,9 @@ export default function ItemDetail() {
         </Card>
       )}
 
+      </section>
+
+      <section className="col side-right">
       {!nothingDue && (
         <Card>
           <div className="label">Your options{item.priceRange && ` · ${item.priceRange.text}`}</div>
@@ -156,9 +161,12 @@ export default function ItemDetail() {
         {!nothingDue && item.canDefer && !item.status && (
           <button className="btn ghost full" onClick={() => setShowNotNow(true)}>Not now</button>
         )}
-        {!item.canDefer && (
+        {item.locked && (
           <p className="small muted center">🔒 {item.lockReason || 'This is a safety item, so it can’t be deferred.'}</p>
         )}
+      </div>
+
+      </section>
       </div>
 
       {showNotNow && <NotNowModal item={item} onClose={() => setShowNotNow(false)} onChanged={reload} />}

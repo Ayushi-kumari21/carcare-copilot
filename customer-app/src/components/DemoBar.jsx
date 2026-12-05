@@ -1,4 +1,5 @@
 // Demo-only controls: jump the clock forward N days, or reset everything.
+// Hidden until the car is unlocked, and folded into a small "Demo" button in the corner.
 // Used to show the story: defer tires -> still safe -> time passes -> reminder -> book.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -6,12 +7,13 @@ import { getDemoClock, simulateTime, resetDemo } from '../api'
 import { useApp } from '../AppState'
 
 export default function DemoBar() {
-  const { car, reset, refreshAll, dataVersion } = useApp()
+  const { car, verified, reset, refreshAll, dataVersion } = useApp()
   const navigate = useNavigate()
   const [clock, setClock] = useState(null)
   const [days, setDays] = useState(45)
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
 
   useEffect(() => { getDemoClock().then(setClock).catch(() => {}) }, [dataVersion])
 
@@ -33,15 +35,30 @@ export default function DemoBar() {
     try { await resetDemo() } catch { /* still log out locally */ }
     reset() // backend logs everyone out, so drop our token
     setResult(null)
+    setOpen(false)
     refreshAll()
     navigate('/')
     setBusy(false)
   }
 
+  if (!verified) return null
+
+  if (!open) {
+    return (
+      <button className="demo-fab" onClick={() => setOpen(true)} title="Demo controls">
+        🕒 Demo<span className="fab-date"> · {clock?.label || '…'}</span>
+      </button>
+    )
+  }
+
   return (
-    <div className="demo-bar">
+    <div className="demo-panel">
+      <div className="row between">
+        <b>Demo controls</b>
+        <button className="link small" onClick={() => setOpen(false)}>Hide</button>
+      </div>
       <div className="demo-row">
-        <span>🕒 Demo date: <b>{clock?.label || '…'}</b></span>
+        <span>Demo date: <b>{clock?.label || '…'}</b></span>
         <span className="demo-controls">
           <input type="number" min="1" max="365" value={days} onChange={(e) => setDays(e.target.value)} aria-label="Days" />
           <span>days</span>
