@@ -15,6 +15,7 @@ CORS_ORIGINS = [
 ]
 DEMO_OTP = os.getenv("DEMO_OTP", "1234")
 
-# Claude (optional), for reading warning-light photos. Without a key, photo reading is off.
+# Claude (optional), for Ask Copilot and warning-light photos.
+# Without a key, Ask Copilot uses simple rules and photo reading is off.
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")

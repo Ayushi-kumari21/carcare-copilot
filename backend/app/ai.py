@@ -1,7 +1,7 @@
 """The one place that talks to Claude.
 
 Claude is optional: without ANTHROPIC_API_KEY in .env, the app still works
-(only warning-light photo reading is switched off; the samples still work).
+(Ask Copilot answers from simple rules, warning-light photo reading is switched off).
 """
 import anthropic
 
