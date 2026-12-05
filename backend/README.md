@@ -25,9 +25,10 @@ uvicorn app.main:app --reload
 
 ## Claude (optional)
 
-The warning-light photo reader uses Claude. To switch it on, put your Claude API key in `.env` as
+Ask Copilot and the warning-light photo reader use Claude. To switch them on, put your Claude API key in `.env` as
 `ANTHROPIC_API_KEY=...` (never commit `.env`, never paste the key in chat).
-Without it everything still works: the 3 warning-light samples work; only photo reading is off.
+Without it everything still works: Ask Copilot answers from simple rules and the 3 warning-light
+samples work; only photo reading is off.
 
 ## Database
 
@@ -78,6 +79,7 @@ pytest -q
 | GET | `/api/vehicle/{vin}/bookings` | owner (token) | the owner's bookings |
 | DELETE | `/api/vehicle/{vin}/bookings/{id}` | owner (token) | cancel a booking |
 | GET | `/api/vehicle/{vin}/outbox` | owner (token) | every email/SMS sent to the owner |
+| POST | `/api/vehicle/{vin}/ask` | owner (token) | Ask Copilot: answers from this car's record only, with sources |
 | GET | `/api/warning-lights` | anyone | the 12 warning lights we can explain |
 | POST | `/api/warning-light` | anyone | explain a light from a sample id or a dashboard photo |
 | GET | `/api/demo/clock` | public | the app's own date |
@@ -127,6 +129,7 @@ backend/
     demo.py        # Simulate Time and Reset Demo
     dealer.py      # dealer console data (store = apex, prime or all)
     ai.py          # the one place that calls Claude (optional)
+    copilot.py     # Ask Copilot: facts from the car's record, number check, rules fallback
     warning_lights.py # the 12 warning lights, samples and photo reading
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests

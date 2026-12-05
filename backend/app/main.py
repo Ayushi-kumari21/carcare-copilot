@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, bookings, dealer, deferrals, demo, health_card, nhtsa, warning_lights
+from app import auth, bookings, copilot, dealer, deferrals, demo, health_card, nhtsa, warning_lights
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -414,6 +414,20 @@ def warning_light(body: WarningLightIn):
         return warning_lights.identify(body.sampleId, body.image)
     except warning_lights.LightError as e:
         raise HTTPException(e.status, e.message)
+
+
+# ---------- Ask Copilot (Claude, with a simple-rules fallback) ----------
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=500, examples=["Can I wait on my brakes?"])
+
+
+@app.post("/api/vehicle/{vin}/ask", tags=["private"])
+def ask_copilot(vin: str, body: AskIn, session=Depends(auth.require_owner), db=Depends(get_db)):
+    """Ask Copilot about your own car. Answers only from this car's record and lists its sources.
+    With ANTHROPIC_API_KEY set, Claude writes the answer (and every number is checked against the record);
+    without it, simple rules answer."""
+    return copilot.ask(db, session["vin"], body.question)
 
 
 # ---------- Step 10: demo controls ----------

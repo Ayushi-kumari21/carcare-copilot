@@ -188,6 +188,25 @@ Every email and SMS for this owner, newest first. Show these on screen during th
   "urgency": "critical", "kind": "booking", "status": "recorded", "createdAt": "…"}]
 ```
 `kind`: `otp`, `deferral`, `booking`, `reminder`. `status: recorded` = saved, not really sent yet.
+### `POST /api/vehicle/{vin}/ask`: Ask Copilot
+Ask a question about your own car. The answer uses only this car's record (health card, recalls,
+bookings, promises, prices at the owner's service center), and `sources` says which parts it used.
+```json
+// request
+{"question": "Can I wait on my brakes?"}
+// answer
+{"question": "Can I wait on my brakes?",
+ "answer": "Front brake pads: Pads measured 3.1 mm at the last visit (replace at 3 mm, new pads are 10 mm). About 100 miles left (about 4 days). Replace now. This affects your safety, so we won't suggest waiting. At Apex Honda it costs from $169 to $289.",
+ "sources": [{"id": "item:brakes", "type": "item", "label": "Front brake pads"}],
+ "outOfScope": false, "mode": "rules", "note": null}
+```
+- `mode`: `claude` (Claude wrote it) or `rules` (no API key, so simple rules answered). Same shape either way.
+- Every number in a Claude answer is checked against the car's record. If one doesn't match, we show the rules answer and `note` says why.
+- `outOfScope: true` = the question isn't about this car (show the answer as a gentle "I can't help with that").
+- `sources[].type`: `car`, `item`, `recall`, `promise`, `booking`.
+- Errors: 401 no token or wrong car, 422 empty question or over 500 characters.
+
+---
 
 ## Warning lights (no login)
 
