@@ -315,3 +315,9 @@ a.source-chip:hover { background: #e0e7ff; }
 .roi-month { margin-top: .4rem; }
 .dealer-grid > *, .kpis > * { min-width: 0; }
 .dtable { min-width: 640px; }
+
+/* Outbox delivery status (real email/SMS) */
+.msg-meta { gap: .5rem; align-items: center; }
+.msg-status { font-size: .72rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px; }
+.msg-status.sent { background: var(--green-bg); color: #166534; }
+.msg-status.failed { background: var(--red-bg); color: #991b1b; }

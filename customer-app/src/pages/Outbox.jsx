@@ -28,7 +28,11 @@ export default function Outbox() {
             <b>{m.channel === 'sms' ? '💬 SMS' : '✉️ Email'} → {m.to}</b>
             <span className="muted">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
-          {m.kind && <div className="small muted">{KIND_LABEL[m.kind] || m.kind}</div>}
+          <div className="row small msg-meta">
+            {m.kind && <span className="muted">{KIND_LABEL[m.kind] || m.kind}</span>}
+            {m.status === 'sent' && <span className="msg-status sent">Sent ✓</span>}
+            {m.status === 'failed' && <span className="msg-status failed">Not delivered</span>}
+          </div>
           {m.subject && <p><b>{m.subject}</b></p>}
           <p>{m.body}</p>
         </Card>
