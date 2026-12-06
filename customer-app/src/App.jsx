@@ -39,7 +39,6 @@ function Header() {
         {verified && car && <NavLink to="/ask">Ask</NavLink>}
         {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
         {verified && car && <NavLink to="/outbox">Outbox</NavLink>}
-        <NavLink to="/dealer" className="dealer-link">Dealer view</NavLink>
       </nav>
     </header>
   )

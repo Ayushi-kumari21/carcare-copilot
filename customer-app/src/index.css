@@ -252,7 +252,6 @@ a.source-chip:hover { background: #e0e7ff; }
 /* ---------- Dealer console ---------- */
 .container.wide { max-width: 1280px; }
 .brand-tag { font-size: .72rem; font-weight: 600; background: #334155; color: #e2e8f0; padding: .15rem .5rem; border-radius: 999px; margin-left: .4rem; vertical-align: middle; }
-.header nav a.dealer-link { border: 1px solid #475569; padding: .15rem .6rem; border-radius: 999px; }
 .dealer h1 { margin: 0; }
 .dealer h2 { font-size: 1.05rem; margin: 0 0 .3rem; }
 .dealer-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
