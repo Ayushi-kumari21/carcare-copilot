@@ -14,7 +14,7 @@ const FIX_TITLES = {
 }
 
 export default function NotNowModal({ item, onClose, onChanged }) {
-  const { car } = useApp()
+  const { car, showToast } = useApp()
   const navigate = useNavigate()
   const [result, setResult] = useState(null) // response from declineItem
   const [busy, setBusy] = useState(false)
@@ -25,6 +25,7 @@ export default function NotNowModal({ item, onClose, onChanged }) {
     try {
       const res = await declineItem(car.vin, item.id, reason)
       setResult(res)
+      if (res.contract) showToast('⏸️ Reminder set. We will check in before it is due.')
       onChanged?.()
     } catch (err) { setError(err.message) }
     setBusy(false)

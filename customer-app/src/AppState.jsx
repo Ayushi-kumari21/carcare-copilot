@@ -12,6 +12,13 @@ export function AppStateProvider({ children }) {
   const refreshAll = () => setDataVersion((v) => v + 1)
   // Ask Copilot conversation, shared by the chat bubble and the /ask page.
   const [chat, setChat] = useState([])
+  // Small confirmation pop-up ("toast") at the bottom of the screen.
+  const [toast, setToast] = useState(null)
+  const showToast = (text) => {
+    const id = Date.now()
+    setToast({ id, text })
+    setTimeout(() => setToast((t) => (t?.id === id ? null : t)), 3200)
+  }
 
   function unlock(token) {
     sessionStorage.setItem('otpToken', token)
@@ -24,7 +31,7 @@ export function AppStateProvider({ children }) {
   }
 
   return (
-    <Ctx.Provider value={{ car, setCar, verified, unlock, reset, dataVersion, refreshAll, chat, setChat }}>
+    <Ctx.Provider value={{ car, setCar, verified, unlock, reset, dataVersion, refreshAll, chat, setChat, toast, showToast }}>
       {children}
     </Ctx.Provider>
   )

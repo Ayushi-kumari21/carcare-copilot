@@ -7,7 +7,7 @@ import { getDemoClock, simulateTime, resetDemo } from '../api'
 import { useApp } from '../AppState'
 
 export default function DemoBar() {
-  const { car, verified, reset, refreshAll, dataVersion } = useApp()
+  const { car, verified, reset, refreshAll, dataVersion, showToast } = useApp()
   const navigate = useNavigate()
   const onDealer = useLocation().pathname.startsWith('/dealer')
   const [clock, setClock] = useState(null)
@@ -27,6 +27,7 @@ export default function DemoBar() {
       const mine = (list) => list.filter((x) => !car || x.vin === car.vin)
       setResult({ days: n, expired: mine(res.expired), stillSafe: mine(res.stillSafe), summary: onDealer ? res.summary : null })
       refreshAll()
+      showToast(`⏩ Moved ${n} days ahead`)
     } catch (e) { setResult({ error: e.message }) }
     setBusy(false)
   }
@@ -38,6 +39,7 @@ export default function DemoBar() {
     setResult(null)
     setOpen(false)
     refreshAll()
+    showToast('🔄 Demo reset. Log in again with code 1234.')
     if (!onDealer) navigate('/')
     setBusy(false)
   }

@@ -12,6 +12,7 @@ import DealerConsole from './pages/DealerConsole'
 import Recalls from './pages/Recalls'
 import DemoBar from './components/DemoBar'
 import ChatWidget from './components/ChatWidget'
+import Toast from './components/Toast'
 
 // Private pages: only visible after OTP. Otherwise send the user to unlock.
 function Private({ children }) {
@@ -47,8 +48,10 @@ function Header() {
 
 // The dealer console uses the full screen width; customer pages keep their own layout.
 function Main({ children }) {
-  const wide = useLocation().pathname.startsWith('/dealer')
-  return <main className={'container' + (wide ? ' wide' : '')}>{children}</main>
+  const { pathname } = useLocation()
+  const wide = pathname.startsWith('/dealer')
+  // key = path, so each page fades in when you move between pages.
+  return <main className={'container' + (wide ? ' wide' : '')}><div key={pathname} className="page">{children}</div></main>
 }
 
 export default function App() {
@@ -73,6 +76,7 @@ export default function App() {
           </Routes>
         </Main>
         <ChatWidget />
+        <Toast />
       </BrowserRouter>
     </AppStateProvider>
   )

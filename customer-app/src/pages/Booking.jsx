@@ -34,7 +34,7 @@ function recallItem(r) {
 export default function Booking() {
   const { state } = useLocation()
   const navigate = useNavigate()
-  const { car } = useApp()
+  const { car, showToast } = useApp()
   const { data, reload } = useHealth()
   const [centers, setCenters] = useState([])
   const [schedule, setSchedule] = useState(null) // { serviceCenter, days: [{ date, label, slots }] }
@@ -94,6 +94,7 @@ export default function Booking() {
     try {
       const booking = await createBooking(car.vin, slot.id, items.map((i) => ({ itemId: i.id, optionId: optionFor(i)?.id })))
       setConfirmed(booking)
+      showToast(`📅 Booked for ${booking.slot}`)
       reload()
     } catch (e) {
       setError(e.message)
