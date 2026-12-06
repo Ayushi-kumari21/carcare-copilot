@@ -10,7 +10,7 @@ Rules:
 import sqlite3
 from datetime import date, datetime, timedelta
 
-from app import health, health_card
+from app import health, health_card, notify
 
 MIN_GRACE_DAYS = 14
 MAX_DAYS = 180
@@ -141,13 +141,14 @@ def decline(db: sqlite3.Connection, vin: str, item_id: str, reason: str) -> dict
 
     note = ("This was already due, so we can only give you a short extra window."
             if short else "We'll remind you before then.")
-    db.execute(
+    cur = db.execute(
         "INSERT INTO outbox (customer_id, dealer_id, channel, to_addr, subject, body, urgency, kind, status, created_at) "
         "VALUES (?,?, 'email', ?, ?, ?, ?, 'deferral', 'recorded', ?)",
         (customer["id"], dealer_id, customer["email"],
          f"{item['name']}: safe until {nice_date(until)}",
          f"Hi {customer['name'].split()[0]}, no problem. {contract['text']} {note}",
          item["urgency"], stamp))
+    notify.deliver(db, cur.lastrowid)
 
     return {
         "declineId": decline_id,

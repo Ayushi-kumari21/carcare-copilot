@@ -12,7 +12,7 @@ import json
 import sqlite3
 from datetime import date, datetime, timedelta
 
-from app import health, health_card
+from app import health, health_card, notify
 from app.seed import SLOT_TIMES, _slot_label, slot_at
 
 OPEN_DAYS = 7
@@ -116,10 +116,11 @@ def _record(db, customer, dealer_id, channel, subject, body, urgency, kind, stam
     to = customer["email"] if channel == "email" else customer["phone"]
     if not to:
         return
-    db.execute(
+    cur = db.execute(
         "INSERT INTO outbox (customer_id, dealer_id, channel, to_addr, subject, body, urgency, kind, status, created_at) "
         "VALUES (?,?,?,?,?,?,?,?, 'recorded', ?)",
         (customer["id"], dealer_id, channel, to, subject, body, urgency, kind, stamp))
+    notify.deliver(db, cur.lastrowid)
 
 
 def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict]) -> dict:

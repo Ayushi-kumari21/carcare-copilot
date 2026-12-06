@@ -187,7 +187,7 @@ Every email and SMS for this owner, newest first. Show these on screen during th
   "body": "CarCare: booked Fri, Dec 4 · 9:00 AM at Apex Honda. Total $278. Ref BK1100.",
   "urgency": "critical", "kind": "booking", "status": "recorded", "createdAt": "…"}]
 ```
-`kind`: `otp`, `deferral`, `booking`, `reminder`. `status: recorded` = saved, not really sent yet.
+`kind`: `otp`, `deferral`, `booking`, `reminder`. `status`: `recorded` = shown on screen only, `sent` = also really sent (email/SMS to your own demo contact, see README), `failed` = tried to send but it didn't go through (still shown on screen).
 ### `POST /api/vehicle/{vin}/ask`: Ask Copilot
 Ask a question about your own car. The answer uses only this car's record (health card, recalls,
 bookings, promises, prices at the owner's service center), and `sources` says which parts it used.
