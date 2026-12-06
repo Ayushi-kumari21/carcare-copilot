@@ -8,6 +8,7 @@ Rules:
   decline into "recovered" (this feeds the honesty score and recovered revenue).
 - Cancelling a booking undoes that, so the numbers stay honest.
 """
+import hashlib
 import json
 import sqlite3
 from datetime import date, datetime, timedelta
@@ -35,10 +36,35 @@ def _customer(db, vin):
                       (vin,)).fetchone()
 
 
+BUSY_PER_DAY = 2   # times already taken each day by walk-ins and phone bookings (demo only); 3 on Saturdays
+
+
+def _h(dealer_id: str, sid: str) -> int:
+    return int(hashlib.sha1(f"{dealer_id}|{sid}".encode()).hexdigest(), 16)
+
+
+def _busy(dealer_id: str, sid: str) -> bool:
+    """A real service center is never empty: a few times each day are taken by customers
+    outside the app. Which ones is fixed per dealer and day, so every screen agrees."""
+    try:
+        d = date.fromisoformat(sid[:10])
+    except ValueError:
+        return False
+    day = [slot_at(d, t) for t in SLOT_TIMES]
+    if sid not in day:
+        return False
+    n = BUSY_PER_DAY + (1 if d.weekday() == 5 else 0)
+    return sid in sorted(day, key=lambda x: _h(dealer_id, x))[:n]
+
+
 def _taken(db, dealer_id) -> set[str]:
     return {r["slot_at"] for r in db.execute(
         "SELECT slot_at FROM bookings WHERE dealer_id = ? AND status = 'confirmed' AND slot_at IS NOT NULL",
         (dealer_id,))}
+
+
+def _unavailable(db, dealer_id, sid, taken) -> bool:
+    return sid in taken or _busy(dealer_id, sid)
 
 
 def _slots_on(d: date) -> list[tuple[str, str]]:
@@ -62,10 +88,30 @@ def free_slots(db: sqlite3.Connection, vin: str) -> dict:
         days.append({
             "date": d.isoformat(),
             "label": f"{d:%a, %b} {d.day}",
-            "slots": [{"id": sid, "label": label} for sid, label in slots if sid not in taken],
+            # free times (bookable) and booked ones (show greyed out)
+            "slots": [{"id": sid, "label": label} for sid, label in slots
+                      if not _unavailable(db, dealer["id"], sid, taken)],
+            "booked": [{"id": sid, "label": label} for sid, label in slots
+                       if _unavailable(db, dealer["id"], sid, taken)],
         })
     return {"serviceCenter": {"id": dealer["id"], "name": dealer["name"], "address": dealer["address"]},
             "days": days}
+
+
+RECALL_ITEM = "recall"     # book all open safety recalls in one visit (always free)
+RECALL_MINUTES = 60
+
+
+def recall_line(db, vin) -> dict:
+    n = db.execute("SELECT COUNT(*) FROM recalls WHERE vin = ?", (vin,)).fetchone()[0]
+    if not n:
+        raise BookingError(422, "This car has no open recalls.")
+    booked = db.execute("SELECT id, slot FROM bookings WHERE vin = ? AND status = 'confirmed' AND item_ids LIKE ?",
+                        (vin, f'%"{RECALL_ITEM}"%')).fetchone()
+    if booked:
+        raise BookingError(409, f"Recall repairs are already booked ({booked['slot']}).")
+    return {"itemId": RECALL_ITEM, "name": "Safety recall repairs",
+            "optionId": None, "optionLabel": f"{n} open recall{'s' if n != 1 else ''} · free", "price": 0}
 
 
 def _line_view(db, dealer_id, item_id, option_id):
@@ -137,7 +183,7 @@ def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict]) -> d
     valid = dict(_slots_on(slot_dt.date()))
     if slot_dt.date() <= on or slot_dt.date() > on + timedelta(days=BOOK_AHEAD_DAYS) or slot_id not in valid:
         raise BookingError(422, "That time isn't available. Pick one from the free slots.")
-    if slot_id in _taken(db, dealer["id"]):
+    if _unavailable(db, dealer["id"], slot_id, _taken(db, dealer["id"])):
         raise BookingError(409, "Sorry, someone just took that slot. Please pick another time.")
 
     # ---- the items ----
@@ -151,6 +197,10 @@ def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict]) -> d
            WHERE vi.vin = ?""", (vin,))}
     lines, levels = [], []
     for i in items:
+        if i["itemId"] == RECALL_ITEM:
+            lines.append(recall_line(db, vin))
+            levels.append("high")
+            continue
         row = rows.get(i["itemId"])
         if row is None:
             raise BookingError(404, f"This car has no service item '{i['itemId']}'.")

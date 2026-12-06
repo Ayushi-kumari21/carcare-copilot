@@ -120,3 +120,8 @@ def advice(level: str, locked: bool, days_left: int | None) -> str:
     if days_left is None:
         return "Nothing to do right now."
     return f"Safe to wait {_span(days_left)}. We'll remind you."
+
+
+# How long each job takes at the shop, in minutes (shown on the booking page and in "Not now").
+JOB_MINUTES = {"brakes": 90, "oil": 30, "tires": 20, "cabin": 15, "battery": 30,
+               "alignment": 60, "coolant": 60, "spark_plugs": 90}

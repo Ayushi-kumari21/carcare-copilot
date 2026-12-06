@@ -11,6 +11,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 
 from app import health, health_card, notify
+from app.health import JOB_MINUTES
 
 MIN_GRACE_DAYS = 14
 MAX_DAYS = 180
@@ -22,8 +23,6 @@ REASONS = {
 }
 
 # Typical time in the shop, used for the "Bad timing" answer.
-JOB_MINUTES = {"brakes": 90, "oil": 30, "tires": 20, "cabin": 15, "battery": 30,
-               "alignment": 60, "coolant": 60, "spark_plugs": 90}
 
 
 class DeferError(Exception):

@@ -84,7 +84,11 @@ Prices on the health card follow the chosen service center, so re-fetch it after
  "owner": {"name": "Sarah Miller", "email": "s***@example.com", "phone": "***-***-4821"},
  "serviceCenter": {"id": "apex", "name": "Apex Honda"}, "odometer": 48230, "odometerEstimated": false,
  "summary": {"critical": 1, "high": 1, "medium": 1, "low": 2, "text": "1 critical · 1 high · 1 medium · 2 can wait"},
- "openRecalls": {"count": 5, "text": "5 free recall repairs available", "headlines": ["…"]},
+ "openRecalls": {"count": 5, "text": "5 free recall repairs available", "headlines": ["…"],
+                 "items": [{"campaign": "20V771000", "component": "ELECTRICAL SYSTEM", "headline": "…",
+                            "summary": "…", "remedy": "Dealers will update the software, free of charge."}, …],
+                 "itemId": "recall", "minutes": 60, "price": 0,
+                 "status": null},     // or {"type": "booked", "slot": "…", "bookingId": "BK1101"}
  "items": [ITEM, …],
  "costNote": "Sample prices for the prototype. …"}
 ```
@@ -101,6 +105,7 @@ Items come most urgent first. One `ITEM`:
  "milesLeft": 100, "daysLeft": 4, "dueText": "About 100 miles left (about 4 days).",
  "advice": "Replace now. This affects your safety, so we won't suggest waiting.",
  "status": null,
+ "minutes": 90,
  "costNow": 289,
  "skipCost": {"1": {"min": 289, "max": 350, "risk": "Squealing; …"},
               "3": {"min": 520, "max": 680, "risk": "Metal-on-metal: …"},
@@ -151,11 +156,14 @@ List of `contract` objects (as above), active first.
 Cancels it; returns the contract with `"status": "cancelled"`. `409` if it isn't active.
 
 ### `GET /api/vehicle/{vin}/slots`
-Next 7 open days at the chosen service center, from tomorrow. Closed Sundays; taken times are left out.
+Next 7 open days at the chosen service center, from tomorrow. Closed Sundays.
+`slots` = free times you can book. `booked` = times already taken (show them greyed out, they can't be booked).
+A few times each day are always taken by other customers, so the shop looks real.
 ```json
 {"serviceCenter": {"id": "apex", "name": "Apex Honda", "address": "1200 Main St"},
  "days": [{"date": "2026-12-04", "label": "Fri, Dec 4",
-           "slots": [{"id": "2026-12-04T08:00", "label": "Fri, Dec 4 · 8:00 AM"}, …]}, …]}
+           "slots": [{"id": "2026-12-04T08:00", "label": "Fri, Dec 4 · 8:00 AM"}, …],
+           "booked": [{"id": "2026-12-04T10:30", "label": "Fri, Dec 4 · 10:30 AM"}, …]}, …]}
 ```
 
 ### `POST /api/vehicle/{vin}/bookings`
@@ -172,6 +180,10 @@ Leave out `optionId` for the best-quality option. Prices always come from the de
  "createdAt": "…", "promisesKept": 1}
 ```
 `afterDeferral: true` means the customer came back for something they had put off.
+
+**Free recall repairs:** add `{"itemId": "recall"}` to `items` (alone or with other work). It becomes one line,
+`{"itemId": "recall", "name": "Safety recall repairs", "optionLabel": "5 open recalls · free", "price": 0}`,
+takes about 60 minutes, and can only be booked once. After the visit (Simulate time past the slot) the car has no open recalls.
 Errors: `409` slot just taken or item already booked, `422` bad slot / option / empty list, `404` unknown item.
 
 ### `GET /api/vehicle/{vin}/bookings`

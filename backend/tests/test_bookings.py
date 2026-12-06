@@ -146,3 +146,61 @@ def test_booking_sends_email_and_sms(client, h):
     assert email["channel"] == "email" and email["urgency"] == "critical"
     assert "Front brake pads (Premium aftermarket)" in email["body"]
     assert all(m["status"] == "recorded" for m in msgs)
+
+
+# ---------- booked times are shown, not hidden; visit length ----------
+
+def test_days_list_free_and_booked_times(client, h):
+    days = client.get(f"{URL}/slots", headers=h).json()["days"]
+    booked = sum(len(d["booked"]) for d in days)
+    total = sum(len(d["slots"]) + len(d["booked"]) for d in days)
+    assert all(len(d["slots"]) + len(d["booked"]) == 7 for d in days)   # every time shown exactly once
+    assert 0.05 * total <= booked <= 0.6 * total                          # the shop looks busy, not full
+    assert all(not ({s["id"] for s in d["slots"]} & {s["id"] for s in d["booked"]}) for d in days)
+
+
+def test_cannot_book_a_booked_time(client, h):
+    day = next(d for d in client.get(f"{URL}/slots", headers=h).json()["days"] if d["booked"])
+    res = book(client, h, [{"itemId": "brakes"}], day["booked"][0]["id"])
+    assert res.status_code == 409
+
+
+def test_booked_time_stays_the_same_between_calls(client, h):
+    a = client.get(f"{URL}/slots", headers=h).json()["days"]
+    b = client.get(f"{URL}/slots", headers=h).json()["days"]
+    assert a == b
+
+
+def test_items_say_how_long_the_job_takes(client, h):
+    items = {i["id"]: i for i in client.get(f"{URL}/health", headers=h).json()["items"]}
+    assert items["brakes"]["minutes"] == 90 and items["oil"]["minutes"] == 30
+
+
+# ---------- free recall repairs can be booked ----------
+
+def test_health_card_lists_recalls_in_full(client, h):
+    r = client.get(f"{URL}/health", headers=h).json()["openRecalls"]
+    assert r["count"] == len(r["items"]) == 5 and r["itemId"] == "recall" and r["price"] == 0
+    assert all(i["campaign"] and i["remedy"] for i in r["items"]) and r["status"] is None
+
+
+def test_book_recall_repairs_free(client, h):
+    b = book(client, h, [{"itemId": "recall"}]).json()
+    assert b["total"] == 0 and b["items"][0]["name"] == "Safety recall repairs"
+    assert "5 open recalls" in b["items"][0]["optionLabel"]
+    status = client.get(f"{URL}/health", headers=h).json()["openRecalls"]["status"]
+    assert status["type"] == "booked" and status["bookingId"] == b["id"]
+    assert book(client, h, [{"itemId": "recall"}]).status_code == 409          # can't book twice
+
+
+def test_book_recall_with_other_work(client, h):
+    b = book(client, h, [{"itemId": "brakes"}, {"itemId": "recall"}]).json()
+    assert b["total"] == 289 and [l["itemId"] for l in b["items"]] == ["brakes", "recall"]
+
+
+def test_recalls_gone_after_the_visit(client, h):
+    book(client, h, [{"itemId": "recall"}])
+    client.post("/api/demo/simulate-time", json={"days": 10})
+    t = client.post("/api/auth/verify-otp", json={"vin": SARAH_VIN, "code": "1234"}).json()["token"]
+    card = client.get(f"{URL}/health", headers={"Authorization": f"Bearer {t}"}).json()
+    assert card["openRecalls"]["count"] == 0
