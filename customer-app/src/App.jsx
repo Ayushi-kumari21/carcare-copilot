@@ -10,6 +10,7 @@ import WarningLight from './pages/WarningLight'
 import AskCopilot from './pages/AskCopilot'
 import DealerConsole from './pages/DealerConsole'
 import DemoBar from './components/DemoBar'
+import ChatWidget from './components/ChatWidget'
 
 // Private pages: only visible after OTP. Otherwise send the user to unlock.
 function Private({ children }) {
@@ -36,7 +37,6 @@ function Header() {
       <div className="brand" onClick={() => navigate(verified ? '/health' : '/')}>🚗 CarCare <b>Copilot</b></div>
       <nav>
         {verified && car && <NavLink to="/health">My car</NavLink>}
-        {verified && car && <NavLink to="/ask">Ask</NavLink>}
         {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
         {verified && car && <NavLink to="/outbox">Outbox</NavLink>}
       </nav>
@@ -70,6 +70,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </Main>
+        <ChatWidget />
       </BrowserRouter>
     </AppStateProvider>
   )
