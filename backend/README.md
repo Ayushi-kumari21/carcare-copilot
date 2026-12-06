@@ -30,7 +30,30 @@ Ask Copilot and the warning-light photo reader use Claude. To switch them on, pu
 Without it everything still works: Ask Copilot answers from simple rules and the 3 warning-light
 samples work; only photo reading is off.
 
-## Database
+## Real email and SMS (optional)
+
+Every message (login code, booking, "safe until", reminder) always shows in the on-screen outbox.
+You can also have the ones for **your own** email and phone really sent. Made-up demo customers never get anything.
+Put these in `backend/.env`, then restart the server and press **Reset demo** (so Sarah gets your email and phone):
+
+```
+DEMO_EMAIL=you@gmail.com
+DEMO_PHONE=+91 98765 43210
+
+# Email, free with Gmail: turn on 2-Step Verification, then make an app password
+# at https://myaccount.google.com/apppasswords
+SMTP_USER=you@gmail.com
+SMTP_PASSWORD=the 16-letter app password
+
+# SMS, Twilio free trial (it can only text numbers you verified in Twilio)
+TWILIO_ACCOUNT_SID=AC...
+TWILIO_AUTH_TOKEN=...
+TWILIO_FROM=+1...            # the trial number Twilio gives you
+```
+
+Check http://localhost:8000/api/health-check: `"realMessages": {"email": true, "sms": true}` means it's on.
+In the outbox, each message shows `sent`, or `failed` if it didn't go through (the demo carries on either way).
+
 
 SQLite, stored in `data/carcare.db`. The file is created automatically when the
 server starts, and is not committed to git. Delete it any time to start fresh.

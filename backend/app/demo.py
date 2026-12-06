@@ -12,7 +12,7 @@ import json
 import sqlite3
 from datetime import date, datetime, time, timedelta
 
-from app import config, health_card
+from app import config, health_card, notify
 from app.deferrals import nice_date
 
 LOST_AFTER_EXPIRY_DAYS = 30
@@ -39,10 +39,11 @@ def _send_reminder(db, contract, customer, dealer, item, stamp) -> None:
     for channel, to, subject, text in (("email", customer["email"], f"Time for your {item['name'].lower()}", body),
                                        ("sms", customer["phone"], None, sms)):
         if to:
-            db.execute(
+            cur = db.execute(
                 "INSERT INTO outbox (customer_id, dealer_id, channel, to_addr, subject, body, urgency, kind, "
                 "status, created_at) VALUES (?,?,?,?,?,?, 'high', 'reminder', 'recorded', ?)",
                 (customer["id"], dealer["id"], channel, to, subject, text, stamp))
+            notify.deliver(db, cur.lastrowid)
 
 
 def _mark_done(db, booking, done_on: date, odo_then: int) -> None:

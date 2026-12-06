@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, bookings, copilot, dealer, deferrals, demo, health_card, nhtsa, warning_lights
+from app import auth, bookings, notify, copilot, dealer, deferrals, demo, health_card, nhtsa, warning_lights
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -63,6 +63,7 @@ def health_check(db=Depends(get_db)):
         "status": "ok" if not missing else "degraded",
         "service": "carcare-copilot-backend",
         "database": "ok" if not missing else f"missing tables: {missing}",
+        "realMessages": notify.status(),     # is real email / SMS switched on?
     }
 
 

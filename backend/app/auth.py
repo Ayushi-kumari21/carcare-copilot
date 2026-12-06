@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app import config
+from app import config, notify
 from app.db import get_db
 
 TOKEN_LIFETIME = timedelta(hours=2)
@@ -48,7 +48,7 @@ def owner_of(db: sqlite3.Connection, vin: str) -> sqlite3.Row | None:
 
 def record_otp_message(db: sqlite3.Connection, customer: sqlite3.Row) -> None:
     """Put the 'your code is ...' email in the outbox."""
-    db.execute(
+    cur = db.execute(
         "INSERT INTO outbox (customer_id, dealer_id, channel, to_addr, subject, body, urgency, kind, status, created_at) "
         "VALUES (?, ?, 'email', ?, ?, ?, NULL, 'otp', 'recorded', ?)",
         (customer["id"], customer["dealer_id"], customer["email"],
@@ -57,6 +57,7 @@ def record_otp_message(db: sqlite3.Connection, customer: sqlite3.Row) -> None:
          "If you didn't ask for this, you can ignore this email.",
          _stamp(_now())),
     )
+    notify.deliver(db, cur.lastrowid)
 
 
 def check_code(db: sqlite3.Connection, vin: str, code: str) -> str:
