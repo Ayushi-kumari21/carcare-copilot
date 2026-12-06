@@ -9,6 +9,7 @@ import Outbox from './pages/Outbox'
 import WarningLight from './pages/WarningLight'
 import AskCopilot from './pages/AskCopilot'
 import DealerConsole from './pages/DealerConsole'
+import Recalls from './pages/Recalls'
 import DemoBar from './components/DemoBar'
 import ChatWidget from './components/ChatWidget'
 
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/book" element={<Private><Booking /></Private>} />
             <Route path="/warning-light" element={<Private><WarningLight /></Private>} />
             <Route path="/ask" element={<Private><AskCopilot /></Private>} />
+            <Route path="/recalls" element={<Private><Recalls /></Private>} />
             <Route path="/dealer" element={<DealerConsole />} />
             <Route path="/outbox" element={<Outbox />} />
             <Route path="*" element={<Navigate to="/" />} />

@@ -34,9 +34,13 @@ export default function HealthCard() {
       <ServiceCenterRow vin={car.vin} onChanged={reload} />
 
       {data.openRecalls?.count > 0 && (
-        <Card className="recall-banner" onClick={() => navigate('/')}>
+        <Card className="recall-banner" role="button" onClick={() => navigate('/recalls')}>
           <b>⚠️ {data.openRecalls.text}</b>
-          <div className="small">Recall repairs are free at any Honda dealer.</div>
+          <div className="small">
+            {data.openRecalls.status?.type === 'booked'
+              ? `📅 Booked for ${data.openRecalls.status.slot}`
+              : 'Free at any Honda dealer. Tap to see them and book the fix →'}
+          </div>
         </Card>
       )}
 

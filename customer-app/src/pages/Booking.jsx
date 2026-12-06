@@ -21,6 +21,16 @@ function fmtMinutes(n) {
   return m ? `${h} hr ${m} min` : `${h} hr`
 }
 
+// The recall repairs as a bookable line, shaped like a health item.
+function recallItem(r) {
+  if (!r?.items?.length || r.status) return null
+  const label = `${r.items.length} open recall${r.items.length > 1 ? 's' : ''} · free`
+  return {
+    id: r.itemId || 'recall', isRecall: true, icon: '⚠️', name: 'Safety recall repairs',
+    costNow: r.price || 0, minutes: r.minutes || 60, options: [{ label, price: r.price || 0 }],
+  }
+}
+
 export default function Booking() {
   const { state } = useLocation()
   const navigate = useNavigate()
@@ -44,12 +54,16 @@ export default function Booking() {
 
   if (!data || !schedule || centers.length === 0) return <Spinner />
 
+  // Open recalls can be booked as one free line (only when the backend supports it: openRecalls.items).
+  const recallLine = recallItem(data.openRecalls)
+  const allItems = recallLine ? [...data.items, recallLine] : data.items
+
   // Which items and options are being booked.
   const baseIds = state?.itemIds || data.items.filter((i) => ['critical', 'high'].includes(i.urgency) && i.costNow > 0 && !i.status).map((i) => i.id)
   const itemIds = [...baseIds, ...extraIds]
   // Other open items the customer can add if they want (never added by default).
-  const addable = data.items.filter((i) => !itemIds.includes(i.id) && i.costNow > 0 && !i.status)
-  const items = data.items.filter((i) => itemIds.includes(i.id))
+  const addable = allItems.filter((i) => !itemIds.includes(i.id) && (i.costNow > 0 || i.isRecall) && !i.status)
+  const items = allItems.filter((i) => itemIds.includes(i.id))
   // The chosen option only applies when booking a single item; otherwise best quality.
   // The option picked on the item page applies to that item; everything else uses best quality.
   // Default is the first (best-quality) option.
@@ -95,7 +109,7 @@ export default function Booking() {
         <h2>You're booked!</h2>
         <p><b>{confirmed.slot}</b><br />{confirmed.serviceCenter.name}</p>
         {confirmed.items.map((l) => (
-          <div key={l.itemId} className="row between small"><span>{l.name} · {l.optionLabel}</span><b>{money(l.price)}</b></div>
+          <div key={l.itemId} className="row between small"><span>{l.name} · {l.optionLabel}</span><b>{l.price === 0 ? 'FREE' : money(l.price)}</b></div>
         ))}
         <hr />
         <p className="muted">Ref {confirmed.id} · Total {money(confirmed.total)}</p>
@@ -118,7 +132,7 @@ export default function Booking() {
         {items.map((i) => (
           <div key={i.id} className="row between book-line">
             <span>{i.icon} {i.name}{optionFor(i) && <span className="small muted"> · {optionFor(i).label}</span>}</span>
-            <b>{money(priceOf(i))}</b>
+            <b>{priceOf(i) === 0 ? 'FREE' : money(priceOf(i))}</b>
           </div>
         ))}
         {addable.length > 0 && (
@@ -126,14 +140,14 @@ export default function Booking() {
             <div className="small muted">Want to add anything else while you're there?</div>
             {addable.map((i) => (
               <button key={i.id} className="add-chip" onClick={() => setExtraIds([...extraIds, i.id])}>
-                + {i.icon} {i.name} · {money(i.costNow)}
+                + {i.icon} {i.name} · {i.isRecall ? 'Free' : money(i.costNow)}
               </button>
             ))}
           </div>
         )}
         {extraIds.length > 0 && <button className="link small" onClick={() => setExtraIds([])}>Remove added items</button>}
         <hr />
-        <div className="row between"><b>Estimated total</b><b>{money(total)}</b></div>
+        <div className="row between"><b>Estimated total</b><b>{total === 0 ? 'FREE' : money(total)}</b></div>
         {minutes > 0 && <div className="small muted">⏱️ Takes {fmtMinutes(minutes)}</div>}
         {data.costNote && <p className="cost-note">{data.costNote}</p>}
       </Card>
@@ -177,7 +191,7 @@ export default function Booking() {
       {slot && (
         <Card className="book-summary">
           <b>{slot.label}</b> at {schedule.serviceCenter.name}
-          <div className="small">{money(total)}{minutes > 0 && ` · about ${fmtMinutes(minutes)}`}</div>
+          <div className="small">{total === 0 ? 'Free' : money(total)}{minutes > 0 && ` · about ${fmtMinutes(minutes)}`}</div>
         </Card>
       )}
       <button className="btn full" disabled={!slot || busy || items.length === 0} onClick={confirm}>

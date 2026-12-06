@@ -348,3 +348,10 @@ a.source-chip:hover { background: #e0e7ff; }
 .taken-tag { font-size: .68rem; text-decoration: none; font-weight: 700; background: #e2e8f0; color: #64748b; padding: 0 .35rem; border-radius: 999px; }
 .book-summary { background: #eff6ff; border-color: #bfdbfe; }
 .book-line { gap: .5rem; align-items: baseline; }
+
+/* Recalls page */
+.recall-banner { cursor: pointer; }
+.recall-cta { margin-bottom: 1rem; }
+.recall-item details { margin-top: .4rem; }
+.recall-item summary { cursor: pointer; color: var(--brand); }
+.recall-item p { margin: .4rem 0; }
