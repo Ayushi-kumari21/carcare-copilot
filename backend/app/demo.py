@@ -49,6 +49,9 @@ def _send_reminder(db, contract, customer, dealer, item, stamp) -> None:
 def _mark_done(db, booking, done_on: date, odo_then: int) -> None:
     """A finished booking: its items start a fresh cycle."""
     for item_id in json.loads(booking["item_ids"]):
+        if item_id == "recall":            # recall repairs done: the car has no open recalls any more
+            db.execute("DELETE FROM recalls WHERE vin = ?", (booking["vin"],))
+            continue
         item = db.execute("SELECT * FROM service_catalog WHERE id = ?", (item_id,)).fetchone()
         if item is None:
             continue

@@ -122,6 +122,7 @@ def item_view(db, car, row, on: date) -> dict:
         "dueText": health.due_text(d),
         "advice": health.advice(level, locked, d.days_left),
         "status": status,
+        "minutes": health.JOB_MINUTES.get(row["item_id"], 60),   # how long the job takes at the shop
         "costNow": cost_now,
         "skipCost": skip,
         "options": opts,
@@ -159,6 +160,14 @@ def build(db: sqlite3.Connection, vin: str) -> dict:
             "count": len(recalls),
             "text": f"{len(recalls)} free recall repair{'s' if len(recalls) != 1 else ''} available" if recalls else None,
             "headlines": [nhtsa.headline(r["summary"]) for r in recalls],
+            # full details for the recall screen; book them with itemId "recall" (free, about 1 hour)
+            "items": [{"campaign": r["campaign"], "component": r["component"],
+                       "headline": nhtsa.headline(r["summary"]), "summary": r["summary"], "remedy": r["remedy"]}
+                      for r in recalls],
+            "itemId": "recall",
+            "minutes": 60,
+            "price": 0,
+            "status": _status(db, vin, "recall") if recalls else None,
         },
         "items": items,
         "costNote": COST_NOTE,
