@@ -146,7 +146,7 @@ select { appearance: auto; }
 .budget-box { margin-top: .8rem; display: flex; flex-direction: column; gap: .3rem; }
 .contract-text { font-weight: 700; margin: .3rem 0 0; }
 .deferred-note { background: #f1f5f9; }
-.days { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; }
+.days { display: flex; gap: .4rem; flex-wrap: wrap; }
 .day { flex: 0 0 auto; border: 1.5px solid var(--border); background: white; border-radius: 10px; padding: .5rem .7rem; cursor: pointer; font-size: .82rem; }
 .day.selected { border-color: var(--brand); background: #eff6ff; color: var(--brand); font-weight: 700; }
 
@@ -342,3 +342,9 @@ a.source-chip:hover { background: #e0e7ff; }
 .copilot.compact .chat-foot { background: white; margin: 0; padding: .3rem .8rem .6rem; font-size: .72rem; }
 .copilot.compact .bubble { font-size: .9rem; }
 .copilot.compact .bubble.bot { max-width: 95%; }
+
+/* Booking: booked times, summary */
+.slot.taken { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .35rem; }
+.taken-tag { font-size: .68rem; text-decoration: none; font-weight: 700; background: #e2e8f0; color: #64748b; padding: 0 .35rem; border-radius: 999px; }
+.book-summary { background: #eff6ff; border-color: #bfdbfe; }
+.book-line { gap: .5rem; align-items: baseline; }
