@@ -116,10 +116,7 @@ export default function ItemDetail() {
               )
             })}
           </div>
-          <input
-            type="range" min={0} max={2} step={1} value={monthIdx} aria-label="Months to wait"
-            onChange={(e) => setMonthIdx(Number(e.target.value))} className="slider"
-          />
+          <p className="small muted center skip-hint">Tap a month to see what waiting could cost.</p>
           <div className="skip-box">
             <div>If you wait <b>{months} month{months > 1 ? 's' : ''}</b>:</div>
             <div className="big red">{skip.min === skip.max ? money(skip.min) : `${money(skip.min)} – ${money(skip.max)}`}</div>

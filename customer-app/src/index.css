@@ -869,3 +869,4 @@ a.source-chip:hover { background: #d9e7ff; }
   .skip-chart { height: 150px; gap: .3rem; }
 }
 .ribbon { top: .75rem; right: .75rem; transform: none; padding: .2rem .55rem; border-radius: 99px; font-size: .62rem; box-shadow: 0 2px 6px rgba(10,102,240,.3); }
+.skip-hint { margin: .2rem 0 .4rem; }
