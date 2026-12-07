@@ -2,7 +2,7 @@
 
 How loud the alert is depends on urgency (same tiers as the health card):
   critical (safety item due within a week, or anything due within a day) -> email + SMS now, advisor calls
-  high     (due in 2-7 days)                                              -> email + SMS
+  high     (due in 2-7 days)                                              -> email + SMS, follow-up after 48 hours
   medium   (due in 8-30 days)                                             -> email
   low      (30+ days, "can wait")                                         -> health card only, no message
 
@@ -11,8 +11,11 @@ booked or put off with a "safe until" promise don't alert. Alerts are checked wh
 the health card and when the demo clock moves forward (Simulate Time).
 """
 import sqlite3
+from datetime import date, timedelta
 
 from app import bookings, health_card
+
+FOLLOW_UP_AFTER = timedelta(hours=48)
 
 CHANNELS = {"critical": ("email", "sms"), "high": ("email", "sms"), "medium": ("email",)}
 TIER_NAME = {"critical": "Critical", "high": "Urgent", "medium": "Plan soon"}
@@ -93,9 +96,43 @@ def recent(db: sqlite3.Connection, vin: str, card: dict) -> list[dict]:
     return out
 
 
+def follow_up(db: sqlite3.Connection, vin: str, card: dict) -> int:
+    """48 hours after a critical or urgent alert, nudge once more if the item still isn't booked."""
+    customer = bookings._customer(db, vin)
+    if customer is None:
+        return 0
+    on = health_card.today(db)
+    open_items = {i["id"]: i for i in card["items"] if i["status"] is None}
+    stamp = bookings._stamp(db)
+    n = 0
+    for r in db.execute("SELECT * FROM alerts_sent WHERE vin = ? AND level IN ('critical', 'high') "
+                        "AND followed_up = 0", (vin,)).fetchall():
+        item = open_items.get(r["item_id"])
+        if date.fromisoformat(r["sent_at"][:10]) + FOLLOW_UP_AFTER > on or item is None:
+            continue
+        if item["urgency"] not in ("critical", "high"):
+            continue
+        name = item["name"]
+        when = item["dueText"].rstrip(".")
+        when = when[:1].lower() + when[1:]
+        first = customer["name"].split()[0]
+        bookings._record(db, customer, customer["dealer_id"], "email", f"Reminder: {name} still needs booking",
+                         f"Hi {first}, a quick follow-up: your {name.lower()} still isn't booked ({when}). "
+                         "Open the CarCare app to pick a time. Free pickup is available.",
+                         item["urgency"], "alert", stamp)
+        bookings._record(db, customer, customer["dealer_id"], "sms", None,
+                         f"CarCare reminder: {name} still isn't booked ({when}). Book in the app, free pickup available.",
+                         item["urgency"], "alert", stamp)
+        db.execute("UPDATE alerts_sent SET followed_up = 1 WHERE id = ?", (r["id"],))
+        n += 1
+    return n
+
+
 def send_all(db: sqlite3.Connection) -> int:
-    """Simulate Time: check every car that has an owner."""
+    """Simulate Time: check every car that has an owner (new alerts, then 48-hour follow-ups)."""
     n = 0
     for v in db.execute("SELECT vin FROM vehicles WHERE customer_id IS NOT NULL").fetchall():
-        n += len(send_due(db, v["vin"]))
+        card = health_card.build(db, v["vin"])
+        n += follow_up(db, v["vin"], card)
+        n += len(send_due(db, v["vin"], card))
     return n

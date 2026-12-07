@@ -178,6 +178,9 @@ A few times each day are always taken by other customers, so the shop looks real
 ### `POST /api/vehicle/{vin}/bookings`
 Body `{"slot": "2026-12-04T09:00", "items": [{"itemId": "brakes", "optionId": "after"}, {"itemId": "tires"}]}`.
 Leave out `optionId` for the best-quality option. Prices always come from the dealer's price list.
+Add `"pickup": true` for free pickup and drop-off at home: the driver comes 30 minutes before the slot, the
+confirmation says so, and the booking has `"pickup": {"time": "8:30 AM", "text": "Free pickup from home at 8:30 AM"}`
+(`null` without pickup). Urgent and critical alerts that still aren't booked get one follow-up after 48 hours.
 ```json
 {"id": "BK1100", "slot": "Fri, Dec 4 · 9:00 AM", "slotAt": "2026-12-04T09:00",
  "items": [{"itemId": "brakes", "name": "Front brake pads", "optionId": "after",

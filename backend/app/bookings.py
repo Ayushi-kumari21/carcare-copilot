@@ -131,6 +131,15 @@ def _line_view(db, dealer_id, item_id, option_id):
             "optionLabel": chosen["label"], "price": chosen["price"]}
 
 
+PICKUP_LEAD = timedelta(minutes=30)   # the driver arrives this long before the slot
+
+
+def pickup_time(slot_id: str) -> str:
+    """'2026-12-08T09:00' -> '8:30 AM' (when the free pickup driver arrives)."""
+    t = datetime.strptime(slot_id, "%Y-%m-%dT%H:%M") - PICKUP_LEAD
+    return t.strftime("%I:%M %p").lstrip("0")
+
+
 def booking_view(db, row) -> dict:
     dealer = db.execute("SELECT id, name, address FROM dealers WHERE id = ?", (row["dealer_id"],)).fetchone()
     if row["lines"]:
@@ -148,6 +157,8 @@ def booking_view(db, row) -> dict:
         "status": row["status"],
         "source": row["source"],
         "afterDeferral": row["source"] == "reminder",   # came back for work they had put off
+        "pickup": {"time": pickup_time(row["slot_at"]), "text": f"Free pickup from home at {pickup_time(row['slot_at'])}"}
+                  if row["pickup"] and row["slot_at"] else None,
         "serviceCenter": dict(dealer),
         "createdAt": row["created_at"],
     }
@@ -169,7 +180,7 @@ def _record(db, customer, dealer_id, channel, subject, body, urgency, kind, stam
     notify.deliver(db, cur.lastrowid)
 
 
-def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict]) -> dict:
+def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict], pickup: bool = False) -> dict:
     on = health_card.today(db)
     customer = _customer(db, vin)
     dealer = db.execute("SELECT * FROM dealers WHERE id = ?", (customer["dealer_id"],)).fetchone()
@@ -227,9 +238,9 @@ def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict]) -> d
     label = valid[slot_id]
     db.execute(
         "INSERT INTO bookings (id, vin, customer_id, dealer_id, slot, slot_at, item_ids, option_key, lines, "
-        "total_usd, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?, 'confirmed', ?, ?)",
+        "total_usd, status, source, pickup, created_at) VALUES (?,?,?,?,?,?,?,?,?,?, 'confirmed', ?, ?, ?)",
         (bid, vin, customer["id"], dealer["id"], label, slot_id, json.dumps(ids),
-         lines[0]["optionId"] if len(lines) == 1 else None, json.dumps(lines), total, source, stamp))
+         lines[0]["optionId"] if len(lines) == 1 else None, json.dumps(lines), total, source, int(pickup), stamp))
     for p in pending:
         db.execute("UPDATE declines SET outcome = 'recovered', resolved_at = ?, booking_id = ? WHERE id = ?",
                    (stamp, bid, p["decline_id"]))
@@ -242,9 +253,12 @@ def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict]) -> d
     first = customer["name"].split()[0]
     _record(db, customer, dealer["id"], "email", f"Booked: {label} at {dealer['name']}",
             f"Hi {first}, you're booked at {dealer['name']}, {dealer['address']}, on {label}. "
-            f"Work: {what}. Total ${total}. Booking {bid}.", urgency, "booking", stamp)
+            f"Work: {what}. Total ${total}. Booking {bid}."
+            + (f" Free pickup: our driver collects your car from home at {pickup_time(slot_id)} and brings it back "
+               "when it's done." if pickup else ""), urgency, "booking", stamp)
     _record(db, customer, dealer["id"], "sms", None,
-            f"CarCare: booked {label} at {dealer['name']}. Total ${total}. Ref {bid}.", urgency, "booking", stamp)
+            f"CarCare: booked {label} at {dealer['name']}. Total ${total}. Ref {bid}."
+            + (f" Free pickup at {pickup_time(slot_id)}." if pickup else ""), urgency, "booking", stamp)
 
     view = booking_view(db, db.execute("SELECT * FROM bookings WHERE id = ?", (bid,)).fetchone())
     view["promisesKept"] = len(kept)
