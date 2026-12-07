@@ -238,5 +238,7 @@ CREATE TABLE IF NOT EXISTS alerts_sent (
     level    TEXT NOT NULL CHECK (level IN ('critical', 'high', 'medium')),
     sent_at  TEXT NOT NULL,
     followed_up INTEGER NOT NULL DEFAULT 0,   -- 1 = the 48-hour follow-up went out
+    called_at   TEXT,                         -- critical alerts: when the service advisor called
+    call_outcome TEXT,                        -- 'booked', 'call_back', 'no_answer' or 'declined'
     UNIQUE (vin, item_id, level)
 );

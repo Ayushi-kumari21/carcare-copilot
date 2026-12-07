@@ -510,6 +510,26 @@ def dealer_promises(store: Store = Query(default="all", description=STORE_HELP),
     return dealer.promises(db, store)
 
 
+@app.get("/api/dealer/calls", tags=["dealer"])
+def dealer_calls(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """Call today: owners with a critical safety alert that still isn't booked. The advisor phones them."""
+    return dealer.call_list(db, store)
+
+
+class CallIn(BaseModel):
+    outcome: Literal["booked", "call_back", "no_answer", "declined"]
+
+
+@app.post("/api/dealer/calls/{alert_id}", tags=["dealer"])
+def dealer_record_call(alert_id: int, body: CallIn, db=Depends(get_db)):
+    """Log the advisor's call. 'booked' books the item on the call (first free time, free pickup) and, like
+    'declined', takes the owner off the list; the others keep them on it."""
+    result = _booking_call(dealer.record_call, db, alert_id, body.outcome)
+    if result is None:
+        raise HTTPException(404, "No critical alert with that id.")
+    return result
+
+
 @app.get("/api/dealer/roi-defaults", tags=["dealer"])
 def dealer_roi(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
     """Starting values for the ROI calculator sliders."""

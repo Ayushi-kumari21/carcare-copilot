@@ -79,3 +79,38 @@ def test_follow_up_after_48_hours_if_still_not_booked(client):
     client.post("/api/demo/simulate-time", json={"days": 2})            # only once
     again = [m for m in _alerts(client, token) if (m["subject"] or "").startswith("Reminder:")]
     assert len(again) == 2
+
+
+def test_advisor_call_list_for_critical_alerts(client):
+    token = login(client).json()["token"]
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token)).json()
+    assert card["alerts"][0]["advisorCall"] == {"status": "pending", "text": "Your advisor at Apex Honda will call you today"}
+    assert card["alerts"][1]["advisorCall"] is None                 # urgent (not critical): no call
+    calls = client.get("/api/dealer/calls?store=apex").json()
+    sarah = [c for c in calls if c["vin"] == SARAH_VIN]
+    assert len(sarah) == 1 and sarah[0]["item"] == "Front brake pads" and sarah[0]["phone"]
+    assert not [c for c in client.get("/api/dealer/calls?store=prime").json() if c["vin"] == SARAH_VIN]
+    # no answer: stays on the list, and the owner hasn't been reached
+    r = client.post(f"/api/dealer/calls/{sarah[0]['alertId']}", json={"outcome": "no_answer"}).json()
+    assert r["stillOnList"] is True
+    again = [c for c in client.get("/api/dealer/calls?store=apex").json() if c["vin"] == SARAH_VIN]
+    assert again[0]["lastOutcomeLabel"] == "No answer"
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token)).json()
+    assert card["alerts"][0]["advisorCall"]["status"] == "missed"
+    # booked on the call: a real booking (first free time, free pickup), and off the list
+    r = client.post(f"/api/dealer/calls/{sarah[0]['alertId']}", json={"outcome": "booked"}).json()
+    assert r["booking"]["items"][0]["itemId"] == "brakes" and r["booking"]["pickup"] is not None
+    assert not [c for c in client.get("/api/dealer/calls?store=apex").json() if c["vin"] == SARAH_VIN]
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token)).json()
+    assert next(i for i in card["items"] if i["id"] == "brakes")["status"]["type"] == "booked"
+    assert all(a["itemId"] != "brakes" for a in card["alerts"])
+    assert client.post("/api/dealer/calls/99999", json={"outcome": "booked"}).status_code == 404
+
+
+def test_booking_in_the_app_removes_the_call(client):
+    token = login(client).json()["token"]
+    client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token))
+    slot = client.get(f"/api/vehicle/{SARAH_VIN}/slots", headers=bearer(token)).json()["days"][0]["slots"][0]["id"]
+    client.post(f"/api/vehicle/{SARAH_VIN}/bookings", headers=bearer(token),
+                json={"slot": slot, "items": [{"itemId": "brakes"}]})
+    assert not [c for c in client.get("/api/dealer/calls?store=all").json() if c["vin"] == SARAH_VIN]
