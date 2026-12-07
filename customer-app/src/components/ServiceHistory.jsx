@@ -45,7 +45,7 @@ export default function ServiceHistory({ items, lastService, onChanged }) {
                 <span className="history-dot upcoming"><Icon name="calendar" size={14} /></span>
                 <div>
                   <b>{b.slot}</b> <span className="muted small">· {b.serviceCenter.name} · Ref {b.id}</span>
-                  <div className="small">{b.items.map((l) => l.name).join(', ')}{b.total ? ` · ${money(b.total)}` : ''}</div>
+                  <div className="small">{b.items.map((l) => l.name).join(', ')}{b.total ? ` · ${money(b.total)}` : ''}{b.pickup ? ` · ${b.pickup.text}` : ''}</div>
                 </div>
               </div>
               <BookingActions bookingId={b.id} slot={b.slot} onChanged={() => { load(); onChanged?.() }} compact />

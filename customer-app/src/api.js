@@ -269,8 +269,9 @@ function fmtTime(t) {
 
 // items = [{ itemId, optionId? }]. Backend prices everything from the dealer's price list.
 // 409 if the slot was just taken or an item is already booked. Re-fetch the health card after.
-export async function createBooking(vin, slot, items) {
-  if (!USE_MOCK) return http(`/api/vehicle/${vin}/bookings`, { method: 'POST', body: JSON.stringify({ slot, items }) })
+// pickup = true for free pickup and drop-off at home (the driver comes 30 minutes before the slot).
+export async function createBooking(vin, slot, items, pickup = false) {
+  if (!USE_MOCK) return http(`/api/vehicle/${vin}/bookings`, { method: 'POST', body: JSON.stringify({ slot, items, pickup }) })
   await wait(250)
   const car = privateCars[vin] || privateCars[Object.keys(privateCars)[0]]
   const center = serviceCenters.find((c) => c.id === (mockCenter[vin] || 'apex'))
@@ -294,6 +295,7 @@ export async function createBooking(vin, slot, items) {
     id: 'BK' + (1100 + Object.values(mockBookings).flat().length),
     slot: slotLabel, slotAt: slot, items: lines, total: lines.reduce((s, l) => s + l.price, 0),
     status: 'confirmed', source: 'customer_app', afterDeferral,
+    pickup: pickup ? { time: null, text: 'Free pickup from home' } : null,
     serviceCenter: { id: center.id, name: center.name }, createdAt: new Date().toISOString(),
   }
   mockBookings[vin] = [booking, ...(mockBookings[vin] || [])]

@@ -94,7 +94,7 @@ export default function DealerConsole() {
                   <tr key={b.id} className={b.badge ? 'highlight' : ''}>
                     <td className="nowrap">{b.slot}{store === 'all' && <div className="small muted">{b.serviceCenter.name}</div>}</td>
                     <td><b>{b.customer}</b><div className="small muted">{b.car}</div></td>
-                    <td>{b.items.join(', ')}{b.badge && <div><span className="badge-back">↩ {b.badge}</span></div>}</td>
+                    <td>{b.items.join(', ')}{b.badge && <div><span className="badge-back">↩ {b.badge}</span></div>}{b.pickup && <div><span className="badge-back">🚗 Pickup</span></div>}</td>
                     <td className="num"><b>{money(b.total)}</b></td>
                     <td><span className={'status-pill ' + b.status}>{statusLabel(b.status)}</span></td>
                   </tr>
