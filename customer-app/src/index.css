@@ -672,7 +672,7 @@ a.source-chip:hover { background: #d9e7ff; }
 .hd-ring .label { margin-bottom: .15rem; }
 @media (min-width: 960px) {
   .health-dash { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 1rem; align-items: stretch;
-    grid-template-areas: "head head cta cta" "ring ring stats stats" "center center recall recall" "items items items items" "note note note note"; }
+    grid-template-areas: "head head cta cta" "alert alert alert alert" "ring ring stats stats" "center center recall recall" "items items items items" "note note note note"; }
   .hd-head { grid-area: head; align-self: end; padding-bottom: .4rem; }
   .hd-head h1 { margin-bottom: 0; }
   .hd-cta { grid-area: cta; align-self: end; margin-bottom: .75rem; }
@@ -968,7 +968,7 @@ button.pstep:hover { transform: translateY(-1px); }
 
 /* ---------- Service history ---------- */
 .hd-history { order: 8; }
-@media (min-width: 960px) { .health-dash { grid-template-areas: "head head cta cta" "ring ring stats stats" "center center recall recall" "items items items items" "note note note note" "history history history history"; } .hd-history { grid-area: history; } }
+@media (min-width: 960px) { .health-dash { grid-template-areas: "head head cta cta" "alert alert alert alert" "ring ring stats stats" "center center recall recall" "items items items items" "note note note note" "history history history history"; } .hd-history { grid-area: history; } }
 .history-card { margin-top: 1rem; }
 .history-sub { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .4rem 0 .5rem; }
 .history-upcoming { margin-bottom: .8rem; }
@@ -989,3 +989,14 @@ button.pstep:hover { transform: translateY(-1px); }
 .tl-item.measured .history-dot { color: var(--brand); }
 .history-foot { margin: .6rem 0 0; }
 @media (max-width: 480px) { .tl-item { grid-template-columns: 74px 26px 1fr; gap: .5rem; } .tl-item::before { left: calc(74px + .5rem + 12px); } .tl-date { font-size: .72rem; } }
+
+/* Urgency alert banner on the health card ("Email and SMS sent") */
+.hd-alert { order: 0; grid-area: alert; display: flex; flex-direction: column; gap: .4rem; margin-bottom: .75rem; }
+.alert-banner { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; border-radius: 10px;
+  border: 1px solid #fecaca; background: var(--red-bg); cursor: pointer; }
+.alert-banner.high { border-color: #fed7aa; background: var(--orange-bg); }
+.alert-tag { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff;
+  background: var(--red); border-radius: 6px; padding: .15rem .45rem; white-space: nowrap; }
+.alert-banner.high .alert-tag { background: var(--orange); }
+.alert-banner .alert-sent { margin-left: auto; white-space: nowrap; }
+@media (max-width: 640px) { .alert-banner { flex-wrap: wrap; } .alert-banner .alert-sent { margin-left: 0; } }

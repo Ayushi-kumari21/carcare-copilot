@@ -4,7 +4,8 @@ import { useApp } from '../AppState'
 import { getOutbox } from '../api'
 import { Card, Spinner, Icon } from '../components/ui'
 
-const KIND_LABEL = { otp: 'Login code', deferral: 'Reminder set', booking: 'Booking', reminder: 'Reminder' }
+const KIND_LABEL = { otp: 'Login code', deferral: 'Reminder set', booking: 'Booking', reminder: 'Reminder', alert: 'Urgency alert' }
+const TIER = { critical: 'Critical', high: 'Urgent', medium: 'Plan soon' }
 
 export default function Outbox() {
   const { car, verified, dataVersion } = useApp()
@@ -29,7 +30,7 @@ export default function Outbox() {
             <span className="muted">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
           <div className="row small msg-meta">
-            {m.kind && <span className="muted">{KIND_LABEL[m.kind] || m.kind}</span>}
+            {m.kind && <span className="muted">{KIND_LABEL[m.kind] || m.kind}{m.kind === 'alert' && TIER[m.urgency] ? ` · ${TIER[m.urgency]}` : ''}</span>}
             {m.status === 'sent' && <span className="msg-status sent">Sent ✓</span>}
             {m.status === 'failed' && <span className="msg-status failed">Not delivered</span>}
           </div>

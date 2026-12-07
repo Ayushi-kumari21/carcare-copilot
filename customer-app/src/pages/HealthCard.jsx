@@ -35,6 +35,18 @@ export default function HealthCard() {
         <h1>{car.year} {car.make} {car.model}</h1>
       </div>
 
+      {data.alerts?.length > 0 && (
+        <div className="hd-alert">
+          {data.alerts.map((a) => (
+            <div key={a.itemId} className={'alert-banner ' + a.level} role="button" onClick={() => navigate(`/item/${a.itemId}`)}>
+              <span className="alert-tag">{a.level === 'critical' ? 'Urgent' : 'Due soon'}</span>
+              <span><b>{a.name}:</b> {a.dueText.charAt(0).toLowerCase() + a.dueText.slice(1)}</span>
+              <span className="small muted alert-sent">{a.channels.includes('sms') ? 'Email and SMS sent' : 'Email sent'}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {toFix.length > 0 && (
         <Card className="cta hd-cta">
           <div>
