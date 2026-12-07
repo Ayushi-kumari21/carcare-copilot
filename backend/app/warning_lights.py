@@ -120,7 +120,7 @@ def identify(sample_id: str | None, image: str | None) -> dict:
         raise LightError(422, "Send a sampleId or a photo.")
     media_type, data = _decode(image)
     if not ai.available():
-        raise LightError(503, "Photo reading isn't switched on (no Claude API key). Try one of the samples.")
+        raise LightError(503, "Photo reading isn't switched on (no AI key). Try one of the samples.")
     try:
         text = ai.ask_json(
             content=[{"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}},
@@ -130,8 +130,14 @@ def identify(sample_id: str | None, image: str | None) -> dict:
         raise LightError(503, "We couldn't read the photo right now. Try one of the samples.")
     try:
         result = json.loads(text)
-    except ValueError:
+        light_id, confidence = result["light_id"], result.get("confidence")
+    except (ValueError, KeyError, TypeError):
         raise LightError(503, "We couldn't read the photo right now. Try one of the samples.")
+    if light_id not in BY_ID:          # only lights from our list are ever shown
+        light_id = "unknown"
+    if confidence not in ("high", "medium", "low"):
+        confidence = "low"
+    result = {"light_id": light_id, "confidence": confidence}
     if result["light_id"] == "unknown":
         return {"id": "unknown", "name": "Not sure", "img": None,
                 "meaning": "We couldn't match this to a known warning light.",

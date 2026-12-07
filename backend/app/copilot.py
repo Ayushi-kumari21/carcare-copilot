@@ -158,11 +158,12 @@ def ask(db: sqlite3.Connection, vin: str, question: str) -> dict:
             data = json.loads(ai.ask_json(content=question, schema=SCHEMA, system=system, max_tokens=2000))
             bad = unverified_numbers(data["answer"], facts)
             if bad:
-                note = "Claude's answer had numbers we couldn't verify, so this answer comes from your car's record."
+                note = "The AI answer had numbers we couldn't verify, so this answer comes from your car's record."
             else:
-                answer, ids, out, mode = data["answer"], data["source_ids"], data["out_of_scope"], "claude"
+                answer, ids, out = data["answer"], data["source_ids"], data["out_of_scope"]
+                mode = ai.provider() or "claude"
         except (ai.AiError, ValueError, KeyError):
-            note = "Claude isn't reachable right now, so this answer comes straight from your car's record."
+            note = "The AI isn't reachable right now, so this answer comes straight from your car's record."
     if answer is None:
         answer, ids, out = rules_answer(question, facts, card)
     sources = [{"id": by_id[i]["id"], "type": by_id[i]["type"], "label": by_id[i]["label"]}

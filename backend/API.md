@@ -230,7 +230,7 @@ Send **either** a sample id **or** a photo.
 ```json
 // request
 {"sampleId": "check-engine"}
-// or a photo (needs ANTHROPIC_API_KEY on the backend)
+// or a photo (needs ANTHROPIC_API_KEY or GEMINI_API_KEY on the backend)
 {"image": "data:image/jpeg;base64,/9j/4AAQ..."}
 // answer
 {"id": "check-engine", "name": "Check engine", "img": "/samples/check-engine.svg",

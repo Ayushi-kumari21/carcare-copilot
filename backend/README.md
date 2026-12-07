@@ -30,6 +30,9 @@ Ask Copilot and the warning-light photo reader use Claude. To switch them on, pu
 Without it everything still works: Ask Copilot answers from simple rules and the 3 warning-light
 samples work; only photo reading is off.
 
+Free option: with no Claude key, set `GEMINI_API_KEY` instead (free from https://aistudio.google.com, no card).
+Gemini then reads the photos and writes Techy's answers, under the same rules.
+
 ## Real email and SMS (optional)
 
 Every message (login code, booking, "safe until", reminder) always shows in the on-screen outbox.
