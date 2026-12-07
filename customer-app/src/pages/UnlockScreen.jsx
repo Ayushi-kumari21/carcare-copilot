@@ -15,17 +15,38 @@ export default function UnlockScreen() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const sentOnce = useRef(false)
+  // OTP lockout (5 wrong codes). The server enforces it; this just shows the countdown.
+  const [lockedUntil, setLockedUntil] = useState(0)
+  const [now, setNow] = useState(Date.now())
+  const secondsLeft = Math.max(0, Math.ceil((lockedUntil - now) / 1000))
+  const locked = secondsLeft > 0
+
+  useEffect(() => {
+    if (!lockedUntil) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [lockedUntil])
+
+  function lockFrom(err) {
+    if (err.status !== 429) return false
+    setLockedUntil(Date.now() + (err.retryAfter || 300) * 1000)
+    setNow(Date.now()); setCode(''); setError('')
+    return true
+  }
+
+  function sendCode() {
+    setError('')
+    return sendOtp(car.vin)
+      .then((res) => { setSentTo(res.sentTo); setDemoCode(res.demoCode); setLockedUntil(0) })
+      .catch((e) => { if (!lockFrom(e)) setError(e.message) })
+  }
 
   // Existing owner: send the code as soon as this screen opens (only once).
   useEffect(() => {
     if (!car?.hasOwner || sentOnce.current) return
     sentOnce.current = true
-    sendOtp(car.vin)
-      .then((res) => {
-        setSentTo(res.sentTo); setDemoCode(res.demoCode)
-      })
-      .catch((e) => setError(e.message))
-  }, [car])
+    sendCode()
+  }, [car]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!car) return <Navigate to="/" replace />
 
@@ -37,7 +58,7 @@ export default function UnlockScreen() {
       showToast('✅ Verified. Welcome back!')
       navigate('/health')
     } catch (err) {
-      setError(err.status === 429 ? 'Too many wrong tries. Please wait 5 minutes.' : err.message)
+      if (!lockFrom(err)) setError(err.message)
       setCode('')
     }
     setBusy(false)
@@ -73,15 +94,22 @@ export default function UnlockScreen() {
         <div className="split verify-layout">
         <Card className="verify-card">
           <div className="label">Enter your code</div>
-          <p>{sentTo ? <>We sent a 4-digit code to <b>{sentTo}</b>.</> : 'Sending your code…'}</p>
+          {locked ? (
+            <p className="error">Too many wrong codes. For your security this car is locked.
+              Try again in <b>{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</b>.</p>
+          ) : lockedUntil ? (
+            <p>The lock has ended. <button className="link" onClick={sendCode}>Send a new code</button></p>
+          ) : (
+            <p>{sentTo ? <>We sent a 4-digit code to <b>{sentTo}</b>.</> : 'Sending your code…'}</p>
+          )}
           <form onSubmit={submitOtp}>
             <input
               className="otp" inputMode="numeric" maxLength={4} autoFocus
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="••••"
+              placeholder="••••" disabled={locked || !!lockedUntil}
             />
-            <button className="btn full" disabled={code.length !== 4 || busy}>
-              {busy ? 'Checking…' : 'Unlock'}
+            <button className="btn full" disabled={code.length !== 4 || busy || locked || !!lockedUntil}>
+              {busy ? 'Checking…' : locked ? 'Locked' : 'Unlock'}
             </button>
           </form>
           <p className="hint">Demo code: <b>{demoCode}</b></p>
