@@ -23,8 +23,9 @@ function fmtMinutes(n) {
 }
 
 // The recall repairs as a bookable line, shaped like a health item.
-function recallItem(r) {
-  if (!r?.items?.length || r.status) return null
+// Already booked recalls are left out, except when moving that same booking to a new time.
+function recallItem(r, rescheduleId) {
+  if (!r?.items?.length || (r.status && r.status.bookingId !== rescheduleId)) return null
   const label = `${r.items.length} open recall${r.items.length > 1 ? 's' : ''} · free`
   return {
     id: r.itemId || 'recall', isRecall: true, icon: '⚠️', name: 'Safety recall repairs',
@@ -33,7 +34,7 @@ function recallItem(r) {
 }
 
 export default function Booking() {
-  const { state } = useLocation()
+  const { state, key: visit } = useLocation()
   const navigate = useNavigate()
   const { car, showToast } = useApp()
   const { data, reload } = useHealth()
@@ -52,11 +53,13 @@ export default function Booking() {
 
   useEffect(() => { getServiceCenters().then(setCenters) }, [])
   useEffect(() => { loadSlots() }, [loadSlots])
+  // "Change time" on the confirmation opens this same page again: start a fresh booking.
+  useEffect(() => { setConfirmed(null); setExtraIds([]); setError(''); setDayIdx(0) }, [visit])
 
   if (!data || !schedule || centers.length === 0) return <Spinner />
 
   // Open recalls can be booked as one free line (only when the backend supports it: openRecalls.items).
-  const recallLine = recallItem(data.openRecalls)
+  const recallLine = recallItem(data.openRecalls, state?.reschedule?.id)
   const allItems = recallLine ? [...data.items, recallLine] : data.items
 
   // Which items and options are being booked.
