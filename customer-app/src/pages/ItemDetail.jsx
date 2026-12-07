@@ -60,7 +60,6 @@ export default function ItemDetail() {
   const tier = (o) => (options.length === 3 ? ['Good', 'Better', 'Best'][byPrice.indexOf(o.id)] : null)
   // Ribbon: the backend's pick for this customer, otherwise the best-quality option.
   const ribbonId = (options.find((o) => o.recommended) || options.find((o) => o.bestQuality))?.id
-  const maxSkip = Math.max(item.costNow, ...MONTHS.map((m) => item.skipCost[m]?.max || 0), 1)
 
   return (
     <>
@@ -94,29 +93,22 @@ export default function ItemDetail() {
       {!nothingDue && (
         <Card>
           <div className="label">Cost of skipping</div>
-          <div className="skip-chart" role="group" aria-label="Cost if you wait">
-            <div className="skip-col today">
-              <span className="skip-amt">{money(item.costNow)}</span>
-              <div className="skip-bar"><div className="skip-fill" style={{ height: `${(item.costNow / maxSkip) * 100}%` }} /></div>
-              <span className="skip-lbl">Today</span>
+          <div className="price-steps" role="group" aria-label="Cost if you wait">
+            <div className="pstep today">
+              <span className="pstep-when">Today</span>
+              <b>{money(item.costNow)}</b>
             </div>
             {MONTHS.map((m, i) => {
               const c = item.skipCost[m]
               return (
-                <button key={m} className={'skip-col' + (i === monthIdx ? ' selected' : '')} onClick={() => setMonthIdx(i)}
-                  title={`Wait ${m} month${m > 1 ? 's' : ''}: ${money(c.min)} – ${money(c.max)}`}>
-                  <span className="skip-amt">{c.min === c.max ? money(c.min) : `${money(c.min)}+`}</span>
-                  <div className="skip-bar">
-                    <div className="skip-fill range" style={{ height: `${(c.max / maxSkip) * 100}%` }}>
-                      <div className="skip-min" style={{ height: `${(c.min / c.max) * 100}%` }} />
-                    </div>
-                  </div>
-                  <span className="skip-lbl">{m} mo</span>
+                <button key={m} className={`pstep wait${i + 1}` + (i === monthIdx ? ' selected' : '')} onClick={() => setMonthIdx(i)}
+                  aria-pressed={i === monthIdx}>
+                  <span className="pstep-when">{m} mo</span>
+                  <b>{c.min === c.max ? money(c.min) : `${money(c.min)}–${money(c.max).slice(1)}`}</b>
                 </button>
               )
             })}
           </div>
-          <p className="small muted center skip-hint">Tap a month to see what waiting could cost.</p>
           <div className="skip-box">
             <div>If you wait <b>{months} month{months > 1 ? 's' : ''}</b>:</div>
             <div className="big red">{skip.min === skip.max ? money(skip.min) : `${money(skip.min)} – ${money(skip.max)}`}</div>

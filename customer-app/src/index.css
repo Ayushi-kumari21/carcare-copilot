@@ -870,3 +870,19 @@ a.source-chip:hover { background: #d9e7ff; }
 }
 .ribbon { top: .75rem; right: .75rem; transform: none; padding: .2rem .55rem; border-radius: 99px; font-size: .62rem; box-shadow: 0 2px 6px rgba(10,102,240,.3); }
 .skip-hint { margin: .2rem 0 .4rem; }
+
+/* Cost of skipping: a simple row of prices, green today to red at 6 months */
+.price-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .5rem 0 .2rem; }
+.pstep { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .6rem .3rem; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: #fff; font: inherit; color: inherit; text-align: center; min-width: 0; }
+.pstep b { font-size: .95rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pstep-when { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pstep.today { background: var(--green-bg); border-color: #bfe8cf; } .pstep.today b { color: var(--green); }
+button.pstep { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .12s; }
+button.pstep:hover { transform: translateY(-1px); }
+.pstep.wait1 b { color: #c2410c; } .pstep.wait2 b { color: #dc2626; } .pstep.wait3 b { color: #991b1b; }
+.pstep.selected { border-color: var(--red); background: var(--red-bg); box-shadow: 0 0 0 1px var(--red) inset; }
+.pstep + .pstep { position: relative; }
+.pstep + .pstep::before { content: '→'; position: absolute; left: -.5rem; top: 50%; transform: translate(-50%, -50%); font-size: .7rem; color: #b4c0d2; }
+@media (max-width: 480px) { .pstep b { font-size: .8rem; } .price-steps { gap: .3rem; } }
+@media (max-width: 480px) { .pstep { padding: .5rem .15rem; } .pstep b { font-size: .72rem; letter-spacing: -.01em; } .pstep-when { font-size: .6rem; } }
