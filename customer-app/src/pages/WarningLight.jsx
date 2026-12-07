@@ -48,7 +48,7 @@ export default function WarningLight() {
       <section className="col">
       <Card>
         <label className="upload">
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" capture="environment" onChange={onUpload} hidden />
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={onUpload} hidden />
           <Icon name="camera" /> Upload or take a photo
         </label>
         <div className="label">Or try a sample</div>

@@ -5,7 +5,16 @@ import { createContext, useContext, useState } from 'react'
 const Ctx = createContext(null)
 
 export function AppStateProvider({ children }) {
-  const [car, setCar] = useState(null) // public car info from VIN lookup
+  // Public car info from the VIN lookup. Kept in sessionStorage (like the OTP token)
+  // so a page refresh doesn't drop you back to the start.
+  const [car, setCarState] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('car')) } catch { return null }
+  })
+  const setCar = (c) => {
+    if (c) sessionStorage.setItem('car', JSON.stringify(c))
+    else sessionStorage.removeItem('car')
+    setCarState(c)
+  }
   const [verified, setVerified] = useState(!!sessionStorage.getItem('otpToken'))
   // Bumped after demo actions (simulate time) so screens re-fetch their data.
   const [dataVersion, setDataVersion] = useState(0)
@@ -27,7 +36,8 @@ export function AppStateProvider({ children }) {
 
   function reset() {
     sessionStorage.removeItem('otpToken')
-    setCar(null); setVerified(false); setChat([])
+    sessionStorage.removeItem('car')
+    setCarState(null); setVerified(false); setChat([])
   }
 
   return (
