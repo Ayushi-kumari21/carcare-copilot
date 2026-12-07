@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { getServiceCenters, getSlots, createBooking, updateServiceCenter } from '../api'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
-import { Card, Spinner, money } from '../components/ui'
+import { Card, Spinner, Icon, money } from '../components/ui'
 
 // "9:00 AM" style labels -> minutes after midnight, for sorting.
 function timeOf(label) {
@@ -142,7 +142,7 @@ export default function Booking() {
           {confirmed.afterDeferral && <p className="small green">👍 Thanks for coming back to an item you put off.</p>}
         </Card>
         <div className="stack">
-          <button className="btn full" onClick={() => downloadIcs(confirmed, where, minutes || 60)}>📅 Add to calendar</button>
+          <button className="btn full" onClick={() => downloadIcs(confirmed, where, minutes || 60)}><Icon name="calendar" /> Add to calendar</button>
           <div className="row booked-actions">
             <button className="btn ghost" onClick={() => navigate('/outbox')}>See messages</button>
             <button className="btn ghost" onClick={() => navigate('/health')}>Back to my car</button>
@@ -211,8 +211,8 @@ export default function Booking() {
           })}
         </div>
         {day.slots.length === 0 && <p className="small muted">Fully booked. Try another day.</p>}
-        {morning.length > 0 && <><div className="slot-group">☀️ Morning</div><div className="slots">{morning.map(slotButton)}</div></>}
-        {afternoon.length > 0 && <><div className="slot-group">🌤️ Afternoon</div><div className="slots">{afternoon.map(slotButton)}</div></>}
+        {morning.length > 0 && <><div className="slot-group"><Icon name="sun" size={15} /> Morning</div><div className="slots">{morning.map(slotButton)}</div></>}
+        {afternoon.length > 0 && <><div className="slot-group"><Icon name="sunset" size={15} /> Afternoon</div><div className="slots">{afternoon.map(slotButton)}</div></>}
       </Card>
       </section>
 

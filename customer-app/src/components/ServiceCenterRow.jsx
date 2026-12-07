@@ -1,7 +1,7 @@
 // "Your service center: Apex Honda · Change" row on the health card.
 import { useEffect, useState } from 'react'
 import { getOwner, getServiceCenters, updateServiceCenter } from '../api'
-import { Card } from './ui'
+import { Card, Icon } from './ui'
 
 export default function ServiceCenterRow({ vin, onChanged }) {
   const [current, setCurrent] = useState(null)
@@ -38,7 +38,7 @@ export default function ServiceCenterRow({ vin, onChanged }) {
         </>
       ) : (
         <div className="row between">
-          <span>🏪 Your service center: <b>{current.name}</b></span>
+          <span className="with-ic"><Icon name="store" /> Your service center: <b>{current.name}</b></span>
           <button className="link" onClick={() => setEditing(true)}>Change</button>
         </div>
       )}

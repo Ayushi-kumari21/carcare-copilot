@@ -5,7 +5,7 @@ import { useHealth } from '../useHealth'
 import { fmtDate } from '../api'
 import MileageBox from '../components/MileageBox'
 import ServiceCenterRow from '../components/ServiceCenterRow'
-import { Card, Spinner, UrgencyBadge, URGENCY, Ring, money } from '../components/ui'
+import { Card, Spinner, UrgencyBadge, URGENCY, Ring, Icon, money } from '../components/ui'
 
 const TONE_TITLE = { red: 'Needs attention now', amber: 'A few things due soon', green: 'Looking good' }
 const TONE_TEXT = { red: 'var(--red)', amber: 'var(--orange)', green: 'var(--green)' }
@@ -67,10 +67,10 @@ export default function HealthCard() {
 
       {data.openRecalls?.count > 0 && (
         <Card className="recall-banner hd-recall" role="button" onClick={() => navigate('/recalls')}>
-          <b>⚠️ {data.openRecalls.text}</b>
+          <b className="with-ic"><Icon name="alert" /> {data.openRecalls.text}</b>
           <div className="small">
             {data.openRecalls.status?.type === 'booked'
-              ? `📅 Booked for ${data.openRecalls.status.slot}`
+              ? `Booked for ${data.openRecalls.status.slot}`
               : 'Free at any Honda dealer. Tap to see them and book the fix →'}
           </div>
         </Card>
@@ -102,14 +102,14 @@ export default function HealthCard() {
             <div className="item-body">
               <div className="item-title">
                 {item.name}
-                {item.locked && <span className="safety" title={item.lockReason}>🔒 Safety</span>}
+                {item.locked && <span className="safety" title={item.lockReason}><Icon name="lock" size={12} /> Safety</span>}
               </div>
               <div className="muted small">{item.dueText || item.finding}</div>
               {item.source?.label && <div className="source-label">{item.source.label}</div>}
               <div className="row between">
                 <UrgencyBadge level={item.urgency} />
-                {status?.type === 'booked' && <b className="small">📅 Booked for {status.slot}</b>}
-                {status?.type === 'deferred' && <b className="small">⏸️ Deferred until {fmtDate(status.untilDate)}</b>}
+                {status?.type === 'booked' && <b className="small with-ic"><Icon name="calendar" size={14} /> Booked for {status.slot}</b>}
+                {status?.type === 'deferred' && <b className="small with-ic"><Icon name="pause" size={14} /> Deferred until {fmtDate(status.untilDate)}</b>}
                 {!status && (item.costNow > 0
                   ? <b className="small">{item.priceRange && item.priceRange.from < item.priceRange.to
                     ? `Options from ${money(item.priceRange.from)}`

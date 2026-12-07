@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useApp } from '../AppState'
 import { CopilotChat } from '../pages/AskCopilot'
+import { Icon } from './ui'
 
 const HIDDEN_ON = ['/', '/unlock', '/ask', '/dealer']
 
@@ -29,7 +30,7 @@ export default function ChatWidget() {
     <div className="chat-panel" role="dialog" aria-label="Techy, your car assistant">
       <div className="chat-head">
         <div>
-          <b>🤖 Techy</b>
+          <b className="with-ic"><Icon name="sparkle" /> Techy</b>
           <div className="chat-sub">Your car assistant · {car.year} {car.make} {car.model}</div>
         </div>
         <button className="chat-close" onClick={() => setOpen(false)} aria-label="Close">✕</button>

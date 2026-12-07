@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
 import { getItemOptions, cancelDeferral, fmtDate } from '../api'
-import { Card, Spinner, UrgencyBadge, money } from '../components/ui'
+import { Card, Spinner, UrgencyBadge, Icon, money } from '../components/ui'
 import NotNowModal from '../components/NotNowModal'
 
 const MONTHS = [1, 3, 6]
@@ -67,7 +67,7 @@ export default function ItemDetail() {
       <div className="item-head">
         <div>
           <h1>{item.icon} {item.name}</h1>
-          <div className="row"><UrgencyBadge level={item.urgency} />{item.locked && <span className="safety">🔒 Safety item</span>}</div>
+          <div className="row"><UrgencyBadge level={item.urgency} />{item.locked && <span className="safety"><Icon name="lock" size={13} /> Safety item</span>}</div>
         </div>
         <div className="item-tiles">
           {item.milesLeft != null && <div className="item-tile"><span>Miles left</span><b>{item.milesLeft > 0 ? `~${item.milesLeft.toLocaleString()}` : 'Overdue'}</b></div>}
@@ -82,10 +82,10 @@ export default function ItemDetail() {
         <div className="label">What we found</div>
         <p>{item.finding}</p>
         {wear && <WearMeter {...wear} />}
-        {item.source?.label && <p className="source-label">{item.source.type === 'estimate' ? '📏' : '🔧'} {item.source.label}</p>}
+        {item.source?.label && <p className="source-label"><Icon name={item.source.type === 'estimate' ? 'ruler' : 'wrench'} size={14} /> {item.source.label}</p>}
         {item.dueText && <p><b>When:</b> {item.dueText}</p>}
         <p className="muted">{item.why}</p>
-        {item.advice && <p className="advice">💡 {item.advice}</p>}
+        {item.advice && <p className="advice"><Icon name="bulb" /> {item.advice}</p>}
       </Card>
       </section>
 
@@ -119,7 +119,7 @@ export default function ItemDetail() {
 
       {deferred && (
         <Card className="deferred-note">
-          <b>⏸️ On hold until {fmtDate(deferred.untilDate)}</b>
+          <b><Icon name="pause" /> On hold until {fmtDate(deferred.untilDate)}</b>
           {deferred.untilMiles && <span className="small"> or {deferred.untilMiles.toLocaleString()} mi</span>}
           <div className="small muted">We'll remind you before then.</div>
           <button className="link small" onClick={cancelHold}>Cancel reminder</button>
@@ -127,7 +127,7 @@ export default function ItemDetail() {
         </Card>
       )}
       {booked && (
-        <Card className="deferred-note"><b>📅 Booked for {booked.slot}</b><div className="small muted">Ref {booked.bookingId}</div></Card>
+        <Card className="deferred-note"><b><Icon name="calendar" /> Booked for {booked.slot}</b><div className="small muted">Ref {booked.bookingId}</div></Card>
       )}
       </section>
       </div>
@@ -184,7 +184,7 @@ export default function ItemDetail() {
         <div className="action-bar">
           <div className="action-info">
             {selectedOpt ? <><b>{selectedOpt.label}</b><span className="muted"> · {money(selectedOpt.price)}</span></> : <b>{item.name}</b>}
-            {item.locked && <div className="small muted">🔒 {item.lockReason || 'This is a safety item, so it can’t be deferred.'}</div>}
+            {item.locked && <div className="small muted"><Icon name="lock" size={14} /> {item.lockReason || 'This is a safety item, so it can’t be deferred.'}</div>}
           </div>
           <div className="action-btns">
             {item.canDefer && !item.status && (

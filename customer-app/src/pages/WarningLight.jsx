@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { analyzeWarningLight, analyzeWarningLightPhoto } from '../api'
 import { warningLightSamples } from '../mockData'
-import { Card, Spinner, UrgencyBadge } from '../components/ui'
+import { Card, Spinner, UrgencyBadge, Icon } from '../components/ui'
 
 const MAX_BYTES = 5 * 1024 * 1024
 
@@ -42,14 +42,14 @@ export default function WarningLight() {
 
   return (
     <>
-      <h1>What's that light? 💡</h1>
+      <h1>What's that light?</h1>
       <p className="muted">Snap a photo of your dashboard and we'll tell you what it means.</p>
       <div className="split light-layout">
       <section className="col">
       <Card>
         <label className="upload">
           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" capture="environment" onChange={onUpload} hidden />
-          📷 Upload or take a photo
+          <Icon name="camera" /> Upload or take a photo
         </label>
         <div className="label">Or try a sample</div>
         <div className="samples">
