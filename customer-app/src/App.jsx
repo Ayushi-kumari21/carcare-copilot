@@ -29,14 +29,14 @@ function Header() {
   if (onDealer) {
     return (
       <header className="header">
-        <div className="brand" onClick={() => navigate('/dealer')}>🚗 CarCare <b>Copilot</b> <span className="brand-tag">Dealer console</span></div>
+        <div className="brand" onClick={() => navigate('/dealer')}><span className="logo-mark" aria-hidden="true">C</span>CarCare <b>Copilot</b> <span className="brand-tag">Dealer console</span></div>
         <nav><NavLink to={verified ? '/health' : '/'}>Customer app</NavLink></nav>
       </header>
     )
   }
   return (
     <header className="header">
-      <div className="brand" onClick={() => navigate(verified ? '/health' : '/')}>🚗 CarCare <b>Copilot</b></div>
+      <div className="brand" onClick={() => navigate(verified ? '/health' : '/')}><span className="logo-mark" aria-hidden="true">C</span>CarCare <b>Copilot</b></div>
       <nav>
         {verified && car && <NavLink to="/health">My car</NavLink>}
         {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
