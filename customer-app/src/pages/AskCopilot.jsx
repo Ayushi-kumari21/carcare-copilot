@@ -1,4 +1,4 @@
-// Screen 9: Ask Copilot. Questions about your own car, answered from its record.
+// Screen 9: Ask Copilot, shown to customers as "Techy". Questions about your own car, answered from its record.
 // The same conversation shows in the floating chat bubble (components/ChatWidget.jsx) and on /ask.
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -45,13 +45,12 @@ export function CopilotChat({ compact = false, onNavigate }) {
   return (
     <div className={'copilot' + (compact ? ' compact' : '')}>
       <div className="chat">
-        {compact && (
-          <div className="chat-turn">
-            <div className="bubble bot card">
-              <p>Hi! Ask me anything about your {car.year} {car.make} {car.model}. I answer from your car's own record.</p>
-            </div>
+        <div className="chat-turn">
+          <div className="bubble bot card">
+            <p>Hi, I'm Techy. Ask me anything about your car.</p>
+            <p className="small muted">I answer from your {car.year} {car.make} {car.model}'s own record.</p>
           </div>
-        )}
+        </div>
         {history.length === 0 && (
           <div className="suggestions">
             {SUGGESTIONS.map((s) => <button key={s} className="add-chip" onClick={() => ask(s)}>{s}</button>)}
@@ -90,7 +89,7 @@ export function CopilotChat({ compact = false, onNavigate }) {
         />
         <button className="btn" disabled={busy || !question.trim()} aria-label="Send">{compact ? '➤' : 'Ask'}</button>
       </form>
-      <p className="small muted center chat-foot">Copilot only knows about this car. For anything urgent, call your service center.</p>
+      <p className="small muted center chat-foot">Techy only knows about this car. For anything urgent, call your service center.</p>
     </div>
   )
 }
@@ -99,8 +98,8 @@ export default function AskCopilot() {
   const { car } = useApp()
   return (
     <div className="narrow wide-ask">
-      <h1>Ask Copilot 💬</h1>
-      <p className="muted">Ask anything about your {car.year} {car.make} {car.model}. Answers come from your car's own record.</p>
+      <h1>Ask Techy 🤖</h1>
+      <p className="muted">Ask anything about your {car.year} {car.make} {car.model}. Techy is your car assistant and answers from your car's own record.</p>
       <CopilotChat />
     </div>
   )
