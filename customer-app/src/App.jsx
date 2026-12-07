@@ -13,6 +13,7 @@ import Recalls from './pages/Recalls'
 import DemoBar from './components/DemoBar'
 import ChatWidget from './components/ChatWidget'
 import Toast from './components/Toast'
+import { Icon } from './components/ui'
 
 // Private pages: only visible after OTP. Otherwise send the user to unlock.
 function Private({ children }) {
@@ -22,25 +23,76 @@ function Private({ children }) {
   return children
 }
 
+const PAGE_TITLES = [
+  ['/dealer', 'Service', 'Dealer console'], ['/health', 'My car', 'Health card'], ['/item', 'My car', 'Service item'],
+  ['/book', 'My car', 'Book service'], ['/recalls', 'My car', 'Recalls'], ['/warning-light', 'Tools', 'Warning light'],
+  ['/ask', 'Tools', 'Ask Techy'], ['/outbox', 'Messages', 'Outbox'], ['/unlock', 'Welcome', 'Verify ownership'],
+  ['/', 'Welcome', 'Look up your car'],
+]
+
+// Laptop only: a white bar above each page with where you are and who is signed in.
+// Sign out: forget the OTP session and the car on this device, back to the start.
+function useSignOut() {
+  const { reset, showToast } = useApp()
+  const navigate = useNavigate()
+  return () => { reset(); navigate('/'); showToast('Signed out.') }
+}
+
+function TopBar() {
+  const { car, verified } = useApp()
+  const { pathname } = useLocation()
+  const signOut = useSignOut()
+  const [, section, title] = PAGE_TITLES.find(([p]) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))
+  const onDealer = pathname.startsWith('/dealer')
+  return (
+    <div className="topbar">
+      <div className="crumbs"><span>{section}</span><span className="crumb-sep">/</span><b>{title}</b></div>
+      <div className="topbar-right">
+        {onDealer ? <><span className="avatar">SD</span><span className="who">Service director</span></>
+          : verified && car ? <><span className="avatar"><Icon name="car" className="nav-icon" /></span><span className="who">{car.year} {car.make} {car.model}</span></>
+          : <span className="who muted">Not signed in</span>}
+        {!onDealer && verified && (
+          <button className="signout" onClick={signOut} title="Sign out"><Icon name="logout" size={16} /> Sign out</button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function Header() {
   const { car, verified } = useApp()
   const navigate = useNavigate()
+  const signOut = useSignOut()
   const onDealer = useLocation().pathname.startsWith('/dealer')
+  const brand = (to) => (
+    <div className="brand" onClick={() => navigate(to)}><span className="logo-mark" aria-hidden="true">C</span>CarCare <b>Copilot</b></div>
+  )
   if (onDealer) {
     return (
       <header className="header">
-        <div className="brand" onClick={() => navigate('/dealer')}>🚗 CarCare <b>Copilot</b> <span className="brand-tag">Dealer console</span></div>
-        <nav><NavLink to={verified ? '/health' : '/'}>Customer app</NavLink></nav>
+        {brand('/dealer')}
+        <nav>
+          <span className="nav-section">Service</span>
+          <NavLink to="/dealer"><Icon name="dash" className="nav-icon" />Dealer console</NavLink>
+          <span className="nav-section">Switch view</span>
+          <NavLink to={verified ? '/health' : '/'} end><Icon name="user" className="nav-icon" />Customer app</NavLink>
+        </nav>
       </header>
     )
   }
   return (
     <header className="header">
-      <div className="brand" onClick={() => navigate(verified ? '/health' : '/')}>🚗 CarCare <b>Copilot</b></div>
+      {brand(verified ? '/health' : '/')}
       <nav>
-        {verified && car && <NavLink to="/health">My car</NavLink>}
-        {verified && car && <NavLink to="/warning-light">Warning light</NavLink>}
-        {verified && car && <NavLink to="/outbox">Outbox</NavLink>}
+        {!(verified && car) && <span className="nav-section">Get started</span>}
+        {!(verified && car) && <NavLink to="/" end><Icon name="car" className="nav-icon" />Look up your car</NavLink>}
+        {verified && car && <span className="nav-section">My car</span>}
+        {verified && car && <NavLink to="/health"><Icon name="car" className="nav-icon" />My car</NavLink>}
+        {verified && car && <NavLink to="/recalls"><Icon name="alert" className="nav-icon" />Recalls</NavLink>}
+        {verified && car && <span className="nav-section">Tools</span>}
+        {verified && car && <NavLink to="/warning-light"><Icon name="light" className="nav-icon" />Warning light</NavLink>}
+        {verified && car && <NavLink to="/outbox"><Icon name="outbox" className="nav-icon" />Outbox</NavLink>}
+        {verified && <button className="nav-signout" onClick={signOut}><Icon name="logout" className="nav-icon" />Sign out</button>}
       </nav>
     </header>
   )
@@ -51,7 +103,12 @@ function Main({ children }) {
   const { pathname } = useLocation()
   const wide = pathname.startsWith('/dealer')
   // key = path, so each page fades in when you move between pages.
-  return <main className={'container' + (wide ? ' wide' : '')}><div key={pathname} className="page">{children}</div></main>
+  return (
+    <div className="shell-main">
+      <TopBar />
+      <main className={'container' + (wide ? ' wide' : '')}><div key={pathname} className="page">{children}</div></main>
+    </div>
+  )
 }
 
 export default function App() {

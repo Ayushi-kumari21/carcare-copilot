@@ -61,7 +61,7 @@ export default function NotNowModal({ item, onClose, onChanged }) {
             <p>{result.fix.text}</p>
 
             <div className="contract">
-              <div className="label">📝 Your deferral</div>
+              <div className="label">Your deferral</div>
               <div className="row between"><span>Service</span><b>{result.contract.itemName}</b></div>
               <div className="row between"><span>Reason</span><b>{result.contract.reasonLabel}</b></div>
               <div className="row between"><span>Where</span><b>{result.contract.serviceCenter.name}</b></div>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { sendOtp, verifyOtp, signup } from '../api'
 import { useApp } from '../AppState'
-import { Card } from '../components/ui'
+import { Card, Icon } from '../components/ui'
 
 export default function UnlockScreen() {
   const { car, unlock, showToast } = useApp()
@@ -64,13 +64,15 @@ export default function UnlockScreen() {
   const showOtp = car.hasOwner || sentTo
 
   return (
-    <div className="narrow">
+    <div className="verify-page">
       <button className="link back" onClick={() => navigate('/')}>← Back</button>
       <h1>{showOtp ? 'Verify it’s you' : 'Create your CarCare account'}</h1>
       <p className="muted">{car.year} {car.make} {car.model} · <code>{car.vin}</code></p>
 
       {showOtp ? (
-        <Card>
+        <div className="split verify-layout">
+        <Card className="verify-card">
+          <div className="label">Enter your code</div>
           <p>{sentTo ? <>We sent a 4-digit code to <b>{sentTo}</b>.</> : 'Sending your code…'}</p>
           <form onSubmit={submitOtp}>
             <input
@@ -85,13 +87,27 @@ export default function UnlockScreen() {
           <p className="hint">Demo code: <b>{demoCode}</b></p>
           {error && <p className="error">{error}</p>}
         </Card>
+        <Card className="verify-why">
+          <span className="verify-ic"><Icon name="lock" size={22} /></span>
+          <h2>Why we ask for a code</h2>
+          <p className="muted small">Your service history, prices and dealer options are private. The code proves this car is yours, so nobody else can see them.</p>
+          <div className="label">What you unlock</div>
+          <ul className="perks small">
+            <li><Icon name="check" /> Your car's health score and what's due</li>
+            <li><Icon name="note" /> Clear prices and options before you book</li>
+            <li><Icon name="calendar" /> Booking at your service center in a few taps</li>
+            <li><Icon name="clock" /> Reminders so nothing gets missed</li>
+          </ul>
+          <p className="small muted with-ic"><Icon name="lock" size={14} /> We never share your details.</p>
+        </Card>
+        </div>
       ) : (
         <Card>
           <p>Create your free account to see your car's service health.</p>
           <ul className="perks small">
-            <li>✅ What's due now, and what can wait</li>
-            <li>💲 Clear prices and options before you book</li>
-            <li>🔔 Reminders so nothing gets missed</li>
+            <li><Icon name="check" /> What's due now, and what can wait</li>
+            <li><Icon name="note" /> Clear prices and options before you book</li>
+            <li><Icon name="clock" /> Reminders so nothing gets missed</li>
           </ul>
           <form onSubmit={submitSignup} className="stack">
             <label className="field"><span>Full name</span>

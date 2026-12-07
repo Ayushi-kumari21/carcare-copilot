@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { lookupVin } from '../api'
 import { DEMO_VIN } from '../mockData'
 import { useApp } from '../AppState'
-import { Card, Spinner } from '../components/ui'
+import { Card, Spinner, Icon } from '../components/ui'
 
 // NHTSA gives "FUEL SYSTEM, GASOLINE:DELIVERY:FUEL PUMP" -> "Fuel system, gasoline"
 function niceComponent(c) {
@@ -19,7 +19,7 @@ function Recall({ recall: r }) {
   return (
     <div className="recall">
       <div className="row between">
-        <b>⚠️ {niceComponent(r.component)}</b>
+        <b className="with-ic"><Icon name="alert" /> {niceComponent(r.component)}</b>
         <small className="muted">#{r.campaign}</small>
       </div>
       <p>{r.headline || r.summary}</p>
@@ -101,7 +101,7 @@ export default function VinScreen() {
         {car && !loading && specsCard}
         {car && !loading && (
           <Card className="locked">
-            <div className="lock-icon">🔒</div>
+            <div className="lock-icon"><Icon name="lock" size={30} /></div>
             <p><b>Your service health, repair costs and dealer options are private.</b></p>
             <p className="muted">Verify you own this car to see them.</p>
             <button className="btn full" onClick={() => navigate('/unlock')}>Unlock my car</button>
@@ -119,7 +119,7 @@ export default function VinScreen() {
               <li><b>See your car's health:</b> what's due, what waiting would cost, and options for your budget.</li>
               <li><b>Book, or say "not now"</b> and we'll tell you how long it's safe to wait.</li>
             </ol>
-            <p className="small muted">🔒 Nothing private is shown until you verify.</p>
+            <p className="small muted"><Icon name="lock" size={14} /> Nothing private is shown until you verify.</p>
           </Card>
         </section>
       )}
@@ -128,7 +128,7 @@ export default function VinScreen() {
         <section className="col">
           <Card>
             <div className="label">Open safety recalls{car.recalls.length > 0 && ` (${car.recalls.length})`}</div>
-            {car.recalls.length === 0 && <p>✅ No open recalls.</p>}
+            {car.recalls.length === 0 && <p className="with-ic green"><Icon name="check" /> No open recalls.</p>}
             {car.recalls.map((r) => <Recall key={r.campaign} recall={r} />)}
           </Card>
         </section>

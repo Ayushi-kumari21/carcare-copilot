@@ -29,10 +29,11 @@ export default function DealerConsole() {
 
   const load = useCallback(async () => {
     try {
-      const [summary, bookings, declines, promises] = await Promise.all([
+      const [summary, bookings, declines, promises, upcoming] = await Promise.all([
         getDealerSummary(store), getDealerBookings(store, status), getDealerDeclines(store), getDealerPromises(store),
+        getDealerBookings(store, 'confirmed'),
       ])
-      setData({ summary, bookings, declines, promises }); setUpdatedAt(new Date()); setError('')
+      setData({ summary, bookings, declines, promises, upcoming }); setUpdatedAt(new Date()); setError('')
     } catch (e) { setError(e.message) }
   }, [store, status])
 
@@ -45,7 +46,7 @@ export default function DealerConsole() {
 
   if (error && !data) return <p className="error">{error}</p>
   if (!data) return <Spinner text="Loading the dealer console…" />
-  const { summary: s, bookings, declines, promises } = data
+  const { summary: s, bookings, declines, promises, upcoming } = data
 
   return (
     <div className="dealer">
@@ -65,12 +66,12 @@ export default function DealerConsole() {
       </div>
       {error && <p className="error small">{error}</p>}
 
-      {/* Headline numbers */}
+      {/* Headline numbers, each with a small chart */}
       <div className="kpis">
-        <Kpi label="Recovered revenue" value={money(s.recoveredRevenue)} sub={`${s.declines.recovered} customers came back after saying "not now"`} tone="green" />
-        <Kpi label="Still recoverable" value={money(s.recoverableRevenue)} sub={`${s.declines.pending} open declines · ${s.activePromises} active promises`} />
-        <Kpi label="Advice honesty score" value={`${s.honesty.score}%`} sub={s.honesty.text} />
-        <Kpi label="Upcoming bookings" value={s.upcomingBookings.count} sub={`${money(s.upcomingBookings.value)} booked · ${s.completedLast30Days.count} done in 30 days`} />
+        <RecoveredKpi s={s} />
+        <RecoverableKpi s={s} promises={promises} />
+        <HonestyKpi h={s.honesty} />
+        <BookingsKpi s={s} upcoming={upcoming} />
       </div>
 
       <div className="dealer-grid">
@@ -104,7 +105,7 @@ export default function DealerConsole() {
         </Card>
 
         {/* Active promises */}
-        <Card>
+        <Card id="promises">
           <h2>Promises to follow up</h2>
           <p className="small muted">Customers we told it's safe to wait. We remind them before the date.</p>
           {promises.length === 0 && <p className="muted small">No active promises.</p>}
@@ -164,12 +165,118 @@ function statusLabel(s) {
   return { confirmed: 'Upcoming', completed: 'Completed', cancelled: 'Cancelled' }[s] || s
 }
 
-function Kpi({ label, value, sub, tone }) {
+// ---- Headline tiles with small charts (plain SVG, no chart library) ----
+const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0)
+
+// 1. Donut: all "not now" work split into recovered / still open / lost.
+function RecoveredKpi({ s }) {
+  const parts = [
+    ['Recovered', s.recoveredRevenue, 'var(--green)'],
+    ['Still open', s.recoverableRevenue, 'var(--brand)'],
+    ['Lost', s.lostRevenue, 'var(--red)'],
+  ]
+  const total = parts.reduce((t, p) => t + p[1], 0)
+  const r = 38, c = 2 * Math.PI * r
+  let offset = 0
   return (
-    <Card className="kpi">
-      <div className="label">{label}</div>
-      <div className={'kpi-value' + (tone ? ` ${tone}` : '')}>{value}</div>
-      <div className="small muted">{sub}</div>
+    <Card className="kpi kpi-chart">
+      <div className="label">Recovered revenue</div>
+      <div className="kpi-value green">{money(s.recoveredRevenue)}</div>
+      <div className="kpi-body">
+        <div className="donut">
+          <svg viewBox="0 0 100 100" width="92" height="92" role="img" aria-label={`${pct(s.recoveredRevenue, total)}% of declined work recovered`}>
+            <circle cx="50" cy="50" r={r} fill="none" stroke="#eef1f6" strokeWidth="12" />
+            {total > 0 && parts.map(([label, v, color]) => {
+              const len = (v / total) * c
+              const seg = <circle key={label} cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="12"
+                strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)" className="donut-seg">
+                <title>{label}: {money(v)}</title></circle>
+              offset += len
+              return seg
+            })}
+          </svg>
+          <div className="donut-center"><b>{pct(s.recoveredRevenue, total)}%</b><span>won back</span></div>
+        </div>
+        <div className="kpi-side">
+          {parts.map(([label, v, color]) => (
+            <div key={label} className="mini-legend"><span className="swatch" style={{ background: color }} />{label}<b>{money(v)}</b></div>
+          ))}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+// 2. Still recoverable: a simple progress bar plus the promises that are due.
+function RecoverableKpi({ s, promises }) {
+  const total = s.recoveredRevenue + s.recoverableRevenue + s.lostRevenue
+  const dueThisWeek = promises.filter((p) => p.daysLeft <= 7).length
+  return (
+    <Card className="kpi kpi-chart">
+      <div className="label">Still recoverable</div>
+      <div className="kpi-value">{money(s.recoverableRevenue)}</div>
+      <div className="progress" title={`${pct(s.recoverableRevenue, total)}% of all declined work is still open`}>
+        <div className="progress-fill" style={{ width: `${pct(s.recoverableRevenue, total)}%` }} />
+      </div>
+      <div className="small muted">{pct(s.recoverableRevenue, total)}% of declined work · {s.declines.pending} open declines</div>
+      <div className="kpi-foot">
+        <span><b>{s.activePromises}</b> promises · <b className={dueThisWeek ? 'due-text' : ''}>{dueThisWeek}</b> due this week</span>
+        <a className="link small" href="#promises">Follow up →</a>
+      </div>
+    </Card>
+  )
+}
+
+// 3. Half-circle gauge for the honesty score.
+function HonestyKpi({ h }) {
+  const score = Math.max(0, Math.min(100, h.score))
+  const len = Math.PI * 40
+  const tone = score >= 70 ? 'var(--green)' : score >= 50 ? 'var(--brand)' : 'var(--orange)'
+  return (
+    <Card className="kpi kpi-chart">
+      <div className="label">Advice honesty score</div>
+      <div className="gauge">
+        <svg viewBox="0 0 100 58" width="170" height="99" role="img" aria-label={`Honesty score ${score}%`}>
+          <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#eef1f6" strokeWidth="10" strokeLinecap="round" />
+          <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke={tone} strokeWidth="10" strokeLinecap="round"
+            strokeDasharray={len} strokeDashoffset={len * (1 - score / 100)} className="gauge-arc" />
+        </svg>
+        <div className="gauge-value">{score}%</div>
+      </div>
+      <div className="gauge-legend">
+        <span><span className="swatch" style={{ background: 'var(--green)' }} /> {h.cameBack} came back</span>
+        <span><span className="swatch" style={{ background: '#c3ccda' }} /> {h.didNotReturn} didn't</span>
+      </div>
+      <div className="small muted center">Customers told "safe to wait" who came back</div>
+    </Card>
+  )
+}
+
+// 4. Column chart: upcoming bookings per day for the next 7 days.
+function BookingsKpi({ s, upcoming }) {
+  const start = new Date(s.today + 'T00:00')
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(start); d.setDate(d.getDate() + i)
+    const key = d.toISOString().slice(0, 10)
+    const list = upcoming.filter((b) => b.slotAt?.slice(0, 10) === key)
+    return { key, label: d.toLocaleDateString([], { weekday: 'narrow' }), full: d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }),
+      count: list.length, value: list.reduce((t, b) => t + b.total, 0) }
+  })
+  const max = Math.max(1, ...days.map((d) => d.count))
+  return (
+    <Card className="kpi kpi-chart">
+      <div className="label">Upcoming bookings</div>
+      <div className="row between kpi-row"><div className="kpi-value">{s.upcomingBookings.count}</div><span className="small"><b>{money(s.upcomingBookings.value)}</b> <span className="muted">· next 7 days</span></span></div>
+      <div className="columns">
+        {days.map((d) => (
+          <div key={d.key} className="cchart" title={`${d.full}: ${d.count} booking${d.count === 1 ? '' : 's'}, ${money(d.value)}`}>
+            <span className="col-count">{d.count || ''}</span>
+            <div className="col-bar" style={{ height: `${d.count ? Math.max(8, (d.count / max) * 100) : 3}%` }} />
+            <span className="col-label">{d.label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="small muted">{s.completedLast30Days.count} done in the last 30 days</div>
     </Card>
   )
 }

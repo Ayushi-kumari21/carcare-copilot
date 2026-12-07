@@ -2,11 +2,12 @@
 // "Book free recall repair" goes to Book service with the recall line already selected.
 import { useNavigate } from 'react-router-dom'
 import { useHealth } from '../useHealth'
-import { Card, Spinner } from '../components/ui'
+import { Card, Spinner, Icon } from '../components/ui'
+import BookingActions from '../components/BookingActions'
 
 export default function Recalls() {
   const navigate = useNavigate()
-  const { data, error } = useHealth()
+  const { data, error, reload } = useHealth()
 
   if (error) return <p className="error">{error}</p>
   if (!data) return <Spinner />
@@ -16,10 +17,13 @@ export default function Recalls() {
   const canBook = r.items?.length > 0 && !r.status
 
   return (
-    <div className="narrow wide-ask">
+    <div className="recalls-page">
       <button className="link back" onClick={() => navigate('/health')}>← My car</button>
-      <h1>⚠️ Safety recalls</h1>
-      {list.length === 0 && <Card className="center muted">No open recalls for this car. 🎉</Card>}
+      <div className="page-head">
+        <h1>Safety recalls</h1>
+        {list.length > 0 && <span className="count-chip"><Icon name="alert" size={14} /> {list.length} open</span>}
+      </div>
+      {list.length === 0 && <Card className="center muted with-ic"><Icon name="check" /> No open recalls for this car.</Card>}
       {list.length > 0 && (
         <>
           <p className="muted">
@@ -28,7 +32,8 @@ export default function Recalls() {
           </p>
 
           {r.status?.type === 'booked' && (
-            <Card className="deferred-note"><b>📅 Booked for {r.status.slot}</b><div className="small muted">Ref {r.status.bookingId}</div></Card>
+            <Card className="deferred-note"><b className="with-ic"><Icon name="calendar" /> Booked for {r.status.slot}</b><div className="small muted">Ref {r.status.bookingId}</div>
+              <BookingActions bookingId={r.status.bookingId} slot={r.status.slot} onChanged={reload} /></Card>
           )}
           {canBook && (
             <Card className="cta recall-cta">
@@ -42,20 +47,35 @@ export default function Recalls() {
             </Card>
           )}
 
-          {list.map((x, i) => (
-            <Card key={x.campaign || i} className="recall-item">
-              {x.component && <div className="label">{niceComponent(x.component)}</div>}
-              <b>{x.headline}</b>
-              {(x.summary || x.remedy) && (
-                <details>
-                  <summary className="small">What's wrong and the fix</summary>
-                  {x.summary && <p className="small"><b>What's wrong:</b> {x.summary}</p>}
-                  {x.remedy && <p className="small"><b>The fix:</b> {x.remedy}</p>}
-                </details>
-              )}
-              {x.campaign && <div className="small muted">Recall #{x.campaign}</div>}
-            </Card>
-          ))}
+          <div className="recall-grid">
+          {list.map((x, i) => {
+            const [title, ...rest] = x.component ? niceComponent(x.component).split(': ') : [x.headline]
+            return (
+              <Card key={x.campaign || i} className="recall-item">
+                <div className="recall-top">
+                  <span className="recall-ic"><Icon name="alert" /></span>
+                  <div className="recall-title">
+                    <b>{title}</b>
+                    {rest.length > 0 && <div className="small muted">{rest.join(' · ')}</div>}
+                  </div>
+                  <div className="recall-chips">
+                    <span className="chip-free">Free</span>
+                    <span className={'chip-status' + (r.status?.type === 'booked' ? ' booked' : '')}>{r.status?.type === 'booked' ? 'Booked' : 'Open'}</span>
+                  </div>
+                </div>
+                {x.component && <p className="recall-headline">{x.headline}</p>}
+                {(x.summary || x.remedy) && (
+                  <details>
+                    <summary className="small">What's wrong and the fix</summary>
+                    {x.summary && <p className="small"><b>What's wrong:</b> {x.summary}</p>}
+                    {x.remedy && <p className="small"><b>The fix:</b> {x.remedy}</p>}
+                  </details>
+                )}
+                {x.campaign && <div className="small muted recall-no">Recall #{x.campaign}</div>}
+              </Card>
+            )
+          })}
+          </div>
         </>
       )}
     </div>

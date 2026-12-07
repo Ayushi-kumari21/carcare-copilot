@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../AppState'
 import { getOutbox } from '../api'
-import { Card, Spinner } from '../components/ui'
+import { Card, Spinner, Icon } from '../components/ui'
 
 const KIND_LABEL = { otp: 'Login code', deferral: 'Reminder set', booking: 'Booking', reminder: 'Reminder' }
 
@@ -25,7 +25,7 @@ export default function Outbox() {
       {messages?.map((m) => (
         <Card key={m.id} className={'msg ' + m.channel}>
           <div className="row between small">
-            <b>{m.channel === 'sms' ? '💬 SMS' : '✉️ Email'} → {m.to}</b>
+            <b><Icon name={m.channel === 'sms' ? 'chat' : 'outbox'} size={15} /> {m.channel === 'sms' ? 'SMS' : 'Email'} → {m.to}</b>
             <span className="muted">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
           <div className="row small msg-meta">
