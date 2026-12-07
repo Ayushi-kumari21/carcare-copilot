@@ -28,40 +28,14 @@ export default function HealthCard() {
   const tone = open.some((i) => i.urgency === 'critical') ? 'red' : open.some((i) => i.urgency === 'high') ? 'amber' : 'green'
 
   return (
-    <div className="split health-layout">
-      <aside className="side">
-      <p className="muted">Hi {data.owner.name.split(' ')[0]} 👋</p>
-      <h1>{car.year} {car.make} {car.model}</h1>
-      <Card className="health-ring-card">
-        <Ring value={total ? onTrack / total : 1} tone={tone}>
-          <b>{onTrack}/{total}</b><span>on track</span>
-        </Ring>
-        <div>
-          <div className="ring-title" style={{ color: TONE_TEXT[tone] }}>{TONE_TITLE[tone]}</div>
-          {data.summary && <p className="summary">{data.summary.text}</p>}
-        </div>
-      </Card>
-      <div className="stats">
-        <MileageBox vin={car.vin} onUpdated={reload} />
-        <div><span>Last service</span>{data.lastService ? fmtDate(data.lastService) : 'No record yet'}</div>
-        <div><span>Items</span>{data.items.length}</div>
+    <div className="health-dash">
+      <div className="hd-head">
+        <p className="muted">Hi {data.owner.name.split(' ')[0]} 👋</p>
+        <h1>{car.year} {car.make} {car.model}</h1>
       </div>
 
-      <ServiceCenterRow vin={car.vin} onChanged={reload} />
-
-      {data.openRecalls?.count > 0 && (
-        <Card className="recall-banner" role="button" onClick={() => navigate('/recalls')}>
-          <b>⚠️ {data.openRecalls.text}</b>
-          <div className="small">
-            {data.openRecalls.status?.type === 'booked'
-              ? `📅 Booked for ${data.openRecalls.status.slot}`
-              : 'Free at any Honda dealer. Tap to see them and book the fix →'}
-          </div>
-        </Card>
-      )}
-
       {toFix.length > 0 && (
-        <Card className="cta">
+        <Card className="cta hd-cta">
           <div>
             <div>Book what's due: <b>{money(totalNow)}</b></div>
             <div className="small cta-sub">{toFix.map((i) => i.name).join(' + ')}</div>
@@ -71,14 +45,45 @@ export default function HealthCard() {
           </button>
         </Card>
       )}
-      {data.items.length > 0 && data.costNote && <p className="cost-note">{data.costNote}</p>}
-      </aside>
 
-      <section className="main">
+      {/* Analysis first: the score and the key numbers */}
+      <Card className="health-ring-card hd-ring">
+        <Ring value={total ? onTrack / total : 1} tone={tone}>
+          <b>{onTrack}/{total}</b><span>on track</span>
+        </Ring>
+        <div>
+          <div className="label">Health score</div>
+          <div className="ring-title" style={{ color: TONE_TEXT[tone] }}>{TONE_TITLE[tone]}</div>
+          {data.summary && <p className="summary">{data.summary.text}</p>}
+        </div>
+      </Card>
+      <div className="stats hd-stats">
+        <MileageBox vin={car.vin} onUpdated={reload} />
+        <div><span>Last service</span>{data.lastService ? fmtDate(data.lastService) : 'No record yet'}</div>
+        <div><span>Items tracked</span>{data.items.length}</div>
+      </div>
+
+      <div className="hd-center"><ServiceCenterRow vin={car.vin} onChanged={reload} /></div>
+
+      {data.openRecalls?.count > 0 && (
+        <Card className="recall-banner hd-recall" role="button" onClick={() => navigate('/recalls')}>
+          <b>⚠️ {data.openRecalls.text}</b>
+          <div className="small">
+            {data.openRecalls.status?.type === 'booked'
+              ? `📅 Booked for ${data.openRecalls.status.slot}`
+              : 'Free at any Honda dealer. Tap to see them and book the fix →'}
+          </div>
+        </Card>
+      )}
+
+      <section className="hd-items">
       {data.items.length === 0 && <Card className="center muted">Nothing due right now. 🎉 We'll let you know when something comes up.</Card>}
       {data.items.length > 0 && (
-        <div className="legend">
-          {Object.keys(URGENCY).map((k) => <UrgencyBadge key={k} level={k} />)}
+        <div className="hd-items-head">
+          <h2>What needs attention</h2>
+          <div className="legend">
+            {Object.keys(URGENCY).map((k) => <UrgencyBadge key={k} level={k} />)}
+          </div>
         </div>
       )}
 
@@ -117,6 +122,7 @@ export default function HealthCard() {
       })}
       </div>
       </section>
+      {data.items.length > 0 && data.costNote && <p className="cost-note hd-note">{data.costNote}</p>}
     </div>
   )
 }
