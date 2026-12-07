@@ -6,6 +6,7 @@ import { useHealth } from '../useHealth'
 import { getItemOptions, cancelDeferral, fmtDate } from '../api'
 import { Card, Spinner, UrgencyBadge, Icon, money } from '../components/ui'
 import NotNowModal from '../components/NotNowModal'
+import BookingActions from '../components/BookingActions'
 
 const MONTHS = [1, 3, 6]
 
@@ -127,7 +128,10 @@ export default function ItemDetail() {
         </Card>
       )}
       {booked && (
-        <Card className="deferred-note"><b><Icon name="calendar" /> Booked for {booked.slot}</b><div className="small muted">Ref {booked.bookingId}</div></Card>
+        <Card className="deferred-note">
+          <b className="with-ic"><Icon name="calendar" /> Booked for {booked.slot}</b><div className="small muted">Ref {booked.bookingId}</div>
+          <BookingActions bookingId={booked.bookingId} slot={booked.slot} onChanged={reload} />
+        </Card>
       )}
       </section>
       </div>

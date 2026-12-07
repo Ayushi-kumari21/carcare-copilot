@@ -5,6 +5,7 @@ import { useHealth } from '../useHealth'
 import { fmtDate } from '../api'
 import MileageBox from '../components/MileageBox'
 import ServiceCenterRow from '../components/ServiceCenterRow'
+import ServiceHistory from '../components/ServiceHistory'
 import { Card, Spinner, UrgencyBadge, URGENCY, Ring, Icon, money } from '../components/ui'
 
 const TONE_TITLE = { red: 'Needs attention now', amber: 'A few things due soon', green: 'Looking good' }
@@ -123,6 +124,7 @@ export default function HealthCard() {
       </div>
       </section>
       {data.items.length > 0 && data.costNote && <p className="cost-note hd-note">{data.costNote}</p>}
+      <div className="hd-history"><ServiceHistory items={data.items} lastService={data.lastService} onChanged={reload} /></div>
     </div>
   )
 }

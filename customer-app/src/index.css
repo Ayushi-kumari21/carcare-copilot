@@ -954,3 +954,38 @@ button.pstep:hover { transform: translateY(-1px); }
   .nav-signout { position: absolute; top: .55rem; right: .8rem; height: 32px; padding: 0 .6rem; border: 1px solid rgba(255,255,255,.18);
     border-radius: 6px; font-size: .8rem; white-space: nowrap; }
 }
+
+/* ---------- Booking actions (change time / cancel) ---------- */
+.booking-actions { margin-top: .6rem; }
+.booking-btns { gap: .4rem; flex-wrap: wrap; }
+.booking-actions .btn { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; padding: .4rem .75rem; }
+.btn.danger-ghost { color: var(--red); border-color: #f3b4ae; }
+.btn.danger-ghost:hover { background: var(--red-bg); }
+.btn.danger { background: var(--red); box-shadow: none; } .btn.danger:hover:not(:disabled) { background: #b42318; }
+.cancel-confirm { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .5rem .6rem; border-radius: var(--radius-sm); background: var(--red-bg); }
+.reschedule-note { margin-top: -.2rem; }
+.appt-card .booking-actions, .booked-page .booking-actions { margin-top: 0; }
+
+/* ---------- Service history ---------- */
+.hd-history { order: 8; }
+@media (min-width: 960px) { .health-dash { grid-template-areas: "head head cta cta" "ring ring stats stats" "center center recall recall" "items items items items" "note note note note" "history history history history"; } .hd-history { grid-area: history; } }
+.history-card { margin-top: 1rem; }
+.history-sub { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .4rem 0 .5rem; }
+.history-upcoming { margin-bottom: .8rem; }
+.upcoming-row { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .7rem .8rem;
+  border: 1px solid #c6dbff; background: var(--brand-soft); border-radius: var(--radius-sm); margin-bottom: .5rem; }
+.upcoming-main { display: flex; gap: .6rem; align-items: flex-start; min-width: 0; flex: 1; }
+.upcoming-row .booking-actions { margin-top: 0; }
+.history-dot { width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: #eef1f6; color: var(--muted);
+  border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
+.history-dot.upcoming { background: var(--brand); color: #fff; box-shadow: none; }
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.tl-item { display: grid; grid-template-columns: 96px 26px 1fr; gap: .7rem; align-items: start; padding: .45rem 0; position: relative; }
+.tl-item::before { content: ''; position: absolute; left: calc(96px + .7rem + 12px); top: 0; bottom: 0; width: 2px; background: var(--border); z-index: 0; }
+.tl-item:first-child::before { top: 50%; } .tl-item:last-child::before { bottom: 50%; }
+.tl-item .history-dot { position: relative; z-index: 1; }
+.tl-date { font-size: .8rem; color: var(--muted); font-weight: 600; padding-top: .2rem; font-variant-numeric: tabular-nums; }
+.tl-item.cancelled .tl-body b { color: var(--muted); text-decoration: line-through; }
+.tl-item.measured .history-dot { color: var(--brand); }
+.history-foot { margin: .6rem 0 0; }
+@media (max-width: 480px) { .tl-item { grid-template-columns: 74px 26px 1fr; gap: .5rem; } .tl-item::before { left: calc(74px + .5rem + 12px); } .tl-date { font-size: .72rem; } }

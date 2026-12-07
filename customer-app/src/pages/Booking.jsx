@@ -2,7 +2,8 @@
 // The backend prices the job and sends the confirmation text + email (see Outbox).
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { getServiceCenters, getSlots, createBooking, updateServiceCenter } from '../api'
+import { getServiceCenters, getSlots, createBooking, updateServiceCenter, cancelBooking } from '../api'
+import BookingActions from '../components/BookingActions'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
 import { Card, Spinner, Icon, money } from '../components/ui'
@@ -92,9 +93,13 @@ export default function Booking() {
   async function confirm() {
     setBusy(true); setError('')
     try {
+      // Changing the time: free the old booking first (an item can only be booked once).
+      if (state?.reschedule) {
+        await cancelBooking(car.vin, state.reschedule.id).catch((e) => { if (e.status !== 409) throw e })
+      }
       const booking = await createBooking(car.vin, slot.id, items.map((i) => ({ itemId: i.id, optionId: optionFor(i)?.id })))
       setConfirmed(booking)
-      showToast(`📅 Booked for ${booking.slot}`)
+      showToast(state?.reschedule ? `Moved to ${booking.slot}` : `📅 Booked for ${booking.slot}`)
       reload()
     } catch (e) {
       setError(e.message)
@@ -139,6 +144,7 @@ export default function Booking() {
           </div>
           <div className="appt-total row between"><span>Total</span><b>{confirmed.total === 0 ? 'FREE' : money(confirmed.total)}</b></div>
           <div className="small muted">Ref {confirmed.id}</div>
+          <BookingActions bookingId={confirmed.id} slot={confirmed.slot} onChanged={() => navigate('/health')} />
           {confirmed.afterDeferral && <p className="small green">👍 Thanks for coming back to an item you put off.</p>}
         </Card>
         <div className="stack">
@@ -166,7 +172,8 @@ export default function Booking() {
   return (
     <>
       <button className="link back" onClick={() => navigate(-1)}>← Back</button>
-      <h1>Book service</h1>
+      <h1>{state?.reschedule ? 'Change booking time' : 'Book service'}</h1>
+      {state?.reschedule && <p className="muted reschedule-note">Your current time is <b>{state.reschedule.slot}</b>. Pick a new one: we'll move it when you confirm.</p>}
       <ol className="stepper" aria-label="Booking steps">
         {['Service center', 'Day & time', 'Confirm'].map((label, i) => (
           <li key={label} className={i + 1 < step ? 'done' : i + 1 === step ? 'current' : ''}>
@@ -244,7 +251,7 @@ export default function Booking() {
         <div className="order-total row between"><span>Estimated total</span><b>{total === 0 ? 'FREE' : money(total)}</b></div>
         {error && <p className="error">{error}</p>}
         <button className="btn full" disabled={!slot || busy || items.length === 0} onClick={confirm}>
-          {busy ? 'Booking…' : slot ? 'Confirm booking' : 'Pick a time to continue'}
+          {busy ? 'Booking…' : slot ? (state?.reschedule ? 'Move my booking' : 'Confirm booking') : 'Pick a time to continue'}
         </button>
         {data.costNote && <p className="cost-note">{data.costNote}</p>}
       </Card>

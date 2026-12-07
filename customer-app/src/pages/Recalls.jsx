@@ -3,10 +3,11 @@
 import { useNavigate } from 'react-router-dom'
 import { useHealth } from '../useHealth'
 import { Card, Spinner, Icon } from '../components/ui'
+import BookingActions from '../components/BookingActions'
 
 export default function Recalls() {
   const navigate = useNavigate()
-  const { data, error } = useHealth()
+  const { data, error, reload } = useHealth()
 
   if (error) return <p className="error">{error}</p>
   if (!data) return <Spinner />
@@ -31,7 +32,8 @@ export default function Recalls() {
           </p>
 
           {r.status?.type === 'booked' && (
-            <Card className="deferred-note"><b className="with-ic"><Icon name="calendar" /> Booked for {r.status.slot}</b><div className="small muted">Ref {r.status.bookingId}</div></Card>
+            <Card className="deferred-note"><b className="with-ic"><Icon name="calendar" /> Booked for {r.status.slot}</b><div className="small muted">Ref {r.status.bookingId}</div>
+              <BookingActions bookingId={r.status.bookingId} slot={r.status.slot} onChanged={reload} /></Card>
           )}
           {canBook && (
             <Card className="cta recall-cta">
