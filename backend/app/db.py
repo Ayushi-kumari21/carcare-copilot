@@ -44,6 +44,8 @@ ADDED_COLUMNS = [
     ("vehicle_items", "checked_by", "TEXT"),
     ("bookings", "pickup", "INTEGER NOT NULL DEFAULT 0"),
     ("alerts_sent", "followed_up", "INTEGER NOT NULL DEFAULT 0"),
+    ("alerts_sent", "called_at", "TEXT"),
+    ("alerts_sent", "call_outcome", "TEXT"),
 ]
 
 

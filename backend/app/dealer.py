@@ -193,3 +193,57 @@ def roi_defaults(db: sqlite3.Connection, store: str) -> dict:
                     "declineRatePercent": "demo data", "averageRepairValue": "demo data",
                     "recoveryRatePercent": "honesty score (demo data)"},
     }
+
+
+# ---------- Call today: critical alerts the service advisor should phone about ----------
+
+CALL_OUTCOMES = {
+    "booked": "Booked by phone",
+    "call_back": "Asked us to call back",
+    "no_answer": "No answer",
+    "declined": "Doesn't want it now",
+}
+_DONE = ("booked", "declined")     # these leave the list; the others stay so the advisor tries again
+
+
+def call_list(db: sqlite3.Connection, store: str) -> list[dict]:
+    """Owners with a critical (safety) alert whose item still isn't booked or put off: the advisor calls them today."""
+    w, args = _where(store, "c.dealer_id")
+    rows = db.execute(
+        f"""SELECT a.*, c.name AS customer, c.phone, c.dealer_id, v.year, v.make, v.model
+            FROM alerts_sent a JOIN vehicles v ON v.vin = a.vin JOIN customers c ON c.id = v.customer_id
+            WHERE a.level = 'critical' AND (a.call_outcome IS NULL OR a.call_outcome NOT IN ('booked', 'declined')){w}
+            ORDER BY a.sent_at""", args).fetchall()
+    cards = {}
+    out = []
+    for r in rows:
+        card = cards.get(r["vin"]) or cards.setdefault(r["vin"], health_card.build(db, r["vin"]))
+        item = next((i for i in card["items"] if i["id"] == r["item_id"]), None)
+        if item is None or item["status"] is not None or item["urgency"] != "critical":
+            continue        # booked in the app, put off, or no longer critical: no call needed
+        out.append({
+            "alertId": r["id"], "customer": r["customer"], "phone": r["phone"], "vin": r["vin"], "car": _car(r),
+            "item": item["name"], "dueText": item["dueText"], "safety": item["safety"],
+            "alertSentAt": r["sent_at"], "calledAt": r["called_at"],
+            "lastOutcome": r["call_outcome"], "lastOutcomeLabel": CALL_OUTCOMES.get(r["call_outcome"]),
+        })
+    return out
+
+
+def record_call(db: sqlite3.Connection, alert_id: int, outcome: str) -> dict | None:
+    row = db.execute("SELECT * FROM alerts_sent WHERE id = ? AND level = 'critical'", (alert_id,)).fetchone()
+    if row is None:
+        return None
+    from app import bookings
+    stamp = bookings._stamp(db)
+    booking = None
+    if outcome == "booked":
+        # The advisor books it on the call: the first free time at the owner's service center, with free pickup.
+        free = bookings.free_slots(db, row["vin"])
+        slot = next((s["id"] for d in free["days"] for s in d["slots"]), None)
+        if slot is None:
+            raise bookings.BookingError(409, "No free times in the next two weeks.")
+        booking = bookings.book(db, row["vin"], slot, [{"itemId": row["item_id"]}], pickup=True)
+    db.execute("UPDATE alerts_sent SET called_at = ?, call_outcome = ? WHERE id = ?", (stamp, outcome, alert_id))
+    return {"alertId": alert_id, "calledAt": stamp, "outcome": outcome, "outcomeLabel": CALL_OUTCOMES[outcome],
+            "stillOnList": outcome not in _DONE, "booking": booking}

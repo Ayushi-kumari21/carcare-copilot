@@ -349,3 +349,12 @@ Starting values for the ROI sliders.
  "exampleAnnualAddedRevenue": 769910,
  "sources": {"monthlyRepairOrders": "assumption (typical mid-size dealer)", …}}
 ```
+
+
+### Call today (advisor calls for critical alerts)
+`GET /api/dealer/calls?store=apex|prime|all`: owners with a critical (safety) alert whose item still isn't booked
+or put off, oldest alert first: `[{"alertId", "customer", "phone", "vin", "car", "item", "dueText", "alertSentAt",
+"calledAt", "lastOutcome", "lastOutcomeLabel"}]`.
+`POST /api/dealer/calls/{alertId}` with `{"outcome": "booked" | "call_back" | "no_answer" | "declined"}` logs the call.
+`booked` books the item on the call (first free time, free pickup, confirmation in the Outbox); `booked` and `declined` take the owner off the list. The owner's health card banner shows
+`advisorCall: {"status": "pending" | "missed" | "called", "text": "Your advisor at Apex Honda will call you today"}`.

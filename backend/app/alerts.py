@@ -90,9 +90,21 @@ def recent(db: sqlite3.Connection, vin: str, card: dict) -> list[dict]:
         item = open_items.get(r["item_id"])
         if not item or item["urgency"] != r["level"] or any(a["itemId"] == item["id"] for a in out):
             continue
+        call = None
+        if r["level"] == "critical":      # critical alerts also get a phone call from the service advisor
+            dealer = db.execute("SELECT d.name FROM customers c JOIN dealers d ON d.id = c.dealer_id "
+                                "JOIN vehicles v ON v.customer_id = c.id WHERE v.vin = ?", (vin,)).fetchone()
+            where = f" at {dealer['name']}" if dealer else ""
+            if not r["called_at"]:
+                call = {"status": "pending", "text": f"Your advisor{where} will call you today"}
+            elif r["call_outcome"] == "no_answer":
+                call = {"status": "missed", "text": f"Your advisor{where} tried to call you"}
+            else:
+                call = {"status": "called", "text": f"Your advisor{where} called you"}
+        # (once the advisor books it on the call, the item is booked and drops off this banner)
         out.append({"itemId": item["id"], "name": item["name"], "level": r["level"],
                     "tier": TIER_NAME[r["level"]], "dueText": item["dueText"],
-                    "channels": list(CHANNELS[r["level"]]), "sentAt": r["sent_at"]})
+                    "channels": list(CHANNELS[r["level"]]), "sentAt": r["sent_at"], "advisorCall": call})
     return out
 
 
