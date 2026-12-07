@@ -16,14 +16,20 @@ function getToken() {
 }
 
 async function http(path, options = {}) {
-  const res = await fetch(API_BASE + path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
-      ...options.headers,
-    },
-  })
+  let res
+  try {
+    res = await fetch(API_BASE + path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+        ...options.headers,
+      },
+    })
+  } catch {
+    // Network error (server asleep, offline, or blocked): the browser only says "Failed to fetch".
+    throw new Error("Can't reach the CarCare server. It may be waking up, so try again in a minute.")
+  }
   if (!res.ok) {
     // Backend errors look like {"detail": "..."}; show that text to the user.
     let message = res.statusText
@@ -34,10 +40,13 @@ async function http(path, options = {}) {
     // Token gone (e.g. after Reset Demo): log out and start again from the VIN screen.
     if (res.status === 401 && getToken() && !path.startsWith('/api/auth/')) {
       sessionStorage.removeItem('otpToken')
+      sessionStorage.removeItem('car')
       window.location.assign('/')
     }
     const err = new Error(message)
     err.status = res.status
+    // 429 = OTP lockout: the server says how many seconds are left.
+    err.retryAfter = Number(res.headers.get('Retry-After')) || 0
     throw err
   }
   return res.json()
