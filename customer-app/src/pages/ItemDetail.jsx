@@ -53,32 +53,73 @@ export default function ItemDetail() {
     navigate('/book', { state: { itemIds: [item.id], optionId: selected } })
   }
 
+  const wear = parseWear(item.finding)
+  const selectedOpt = options.find((o) => o.id === selected)
+  // Good / Better / Best by price (only when there are exactly three options).
+  const byPrice = [...options].sort((a, b) => a.price - b.price).map((o) => o.id)
+  const tier = (o) => (options.length === 3 ? ['Good', 'Better', 'Best'][byPrice.indexOf(o.id)] : null)
+  // Ribbon: the backend's pick for this customer, otherwise the best-quality option.
+  const ribbonId = (options.find((o) => o.recommended) || options.find((o) => o.bestQuality))?.id
+  const maxSkip = Math.max(item.costNow, ...MONTHS.map((m) => item.skipCost[m]?.max || 0), 1)
+
   return (
     <>
       <button className="link back" onClick={() => navigate('/health')}>← My car</button>
-      <h1>{item.icon} {item.name}</h1>
-      <div className="row"><UrgencyBadge level={item.urgency} />{item.locked && <span className="safety">🔒 Safety item</span>}</div>
+      <div className="item-head">
+        <div>
+          <h1>{item.icon} {item.name}</h1>
+          <div className="row"><UrgencyBadge level={item.urgency} />{item.locked && <span className="safety">🔒 Safety item</span>}</div>
+        </div>
+        <div className="item-tiles">
+          {item.milesLeft != null && <div className="item-tile"><span>Miles left</span><b>{item.milesLeft > 0 ? `~${item.milesLeft.toLocaleString()}` : 'Overdue'}</b></div>}
+          {item.daysLeft != null && <div className="item-tile"><span>Time left</span><b>{item.daysLeft > 0 ? `~${fmtDays(item.daysLeft)}` : 'Now'}</b></div>}
+          {!nothingDue && <div className="item-tile"><span>Fix from</span><b>{money(item.priceRange?.from ?? item.costNow)}</b></div>}
+        </div>
+      </div>
+
       <div className="split detail-layout">
       <section className="col">
       <Card>
-        <p><b>What we found:</b> {item.finding}</p>
+        <div className="label">What we found</div>
+        <p>{item.finding}</p>
+        {wear && <WearMeter {...wear} />}
         {item.source?.label && <p className="source-label">{item.source.type === 'estimate' ? '📏' : '🔧'} {item.source.label}</p>}
         {item.dueText && <p><b>When:</b> {item.dueText}</p>}
         <p className="muted">{item.why}</p>
         {item.advice && <p className="advice">💡 {item.advice}</p>}
       </Card>
+      </section>
 
+      <section className="col">
       {!nothingDue && (
         <Card>
           <div className="label">Cost of skipping</div>
-          <div className="row between">
-            <span>Fix today</span><b className="green">{money(item.costNow)}</b>
+          <div className="skip-chart" role="group" aria-label="Cost if you wait">
+            <div className="skip-col today">
+              <span className="skip-amt">{money(item.costNow)}</span>
+              <div className="skip-bar"><div className="skip-fill" style={{ height: `${(item.costNow / maxSkip) * 100}%` }} /></div>
+              <span className="skip-lbl">Today</span>
+            </div>
+            {MONTHS.map((m, i) => {
+              const c = item.skipCost[m]
+              return (
+                <button key={m} className={'skip-col' + (i === monthIdx ? ' selected' : '')} onClick={() => setMonthIdx(i)}
+                  title={`Wait ${m} month${m > 1 ? 's' : ''}: ${money(c.min)} – ${money(c.max)}`}>
+                  <span className="skip-amt">{c.min === c.max ? money(c.min) : `${money(c.min)}+`}</span>
+                  <div className="skip-bar">
+                    <div className="skip-fill range" style={{ height: `${(c.max / maxSkip) * 100}%` }}>
+                      <div className="skip-min" style={{ height: `${(c.min / c.max) * 100}%` }} />
+                    </div>
+                  </div>
+                  <span className="skip-lbl">{m} mo</span>
+                </button>
+              )
+            })}
           </div>
           <input
-            type="range" min={0} max={2} step={1} value={monthIdx}
+            type="range" min={0} max={2} step={1} value={monthIdx} aria-label="Months to wait"
             onChange={(e) => setMonthIdx(Number(e.target.value))} className="slider"
           />
-          <div className="row between small muted">{MONTHS.map((m) => <span key={m}>{m} mo</span>)}</div>
           <div className="skip-box">
             <div>If you wait <b>{months} month{months > 1 ? 's' : ''}</b>:</div>
             <div className="big red">{skip.min === skip.max ? money(skip.min) : `${money(skip.min)} – ${money(skip.max)}`}</div>
@@ -87,35 +128,46 @@ export default function ItemDetail() {
         </Card>
       )}
 
+      {deferred && (
+        <Card className="deferred-note">
+          <b>⏸️ On hold until {fmtDate(deferred.untilDate)}</b>
+          {deferred.untilMiles && <span className="small"> or {deferred.untilMiles.toLocaleString()} mi</span>}
+          <div className="small muted">We'll remind you before then.</div>
+          <button className="link small" onClick={cancelHold}>Cancel reminder</button>
+          {error && <p className="error small">{error}</p>}
+        </Card>
+      )}
+      {booked && (
+        <Card className="deferred-note"><b>📅 Booked for {booked.slot}</b><div className="small muted">Ref {booked.bookingId}</div></Card>
+      )}
       </section>
+      </div>
 
-      <section className="col side-right">
       {!nothingDue && (
-        <Card>
+        <Card className="options-card">
           <div className="label">Your options{item.priceRange && ` · ${item.priceRange.text}`}</div>
           {opts?.recommendation && <p className="recommendation">{opts.recommendation}</p>}
           {!opts && <Spinner />}
-          <div className="options">
+          <div className="options compare">
             {options.map((o) => (
               <div
-                key={o.id}
-                className={'option' + (selected === o.id ? ' selected' : '') + (o.withinBudget ? '' : ' over')}
-                onClick={() => setChosen(o.id)}
+                key={o.id} role="button" tabIndex={0}
+                className={'option' + (selected === o.id ? ' selected' : '') + (o.withinBudget ? '' : ' over') + (o.id === ribbonId ? ' recommended' : '')}
+                onClick={() => setChosen(o.id)} onKeyDown={(e) => e.key === 'Enter' && setChosen(o.id)}
               >
-                <div className="row between">
-                  <b>{o.label}</b>
-                  <b>{money(o.price)}</b>
-                </div>
-                {(o.recommended || o.tags?.length > 0) && (
-                  <div className="tags">
-                    {o.recommended && <span className="rec-tag">Best fit for you</span>}
-                    {o.tags?.map((t) => <span key={t} className="tag">{t}</span>)}
-                  </div>
-                )}
-                <div className="small muted">{o.partsType && `${o.partsType} · `}Warranty: {o.warranty}</div>
+                {o.id === ribbonId && <div className="ribbon">Recommended</div>}
+                {tier(o) && <div className="tier">{tier(o)}</div>}
+                <b className="opt-name">{o.label}</b>
+                <div className="opt-price">{money(o.price)}</div>
+                <dl className="opt-specs">
+                  {o.partsType && <><dt>Parts</dt><dd>{o.partsType}</dd></>}
+                  <dt>Warranty</dt><dd>{o.warranty}</dd>
+                </dl>
                 <div className="small">{o.note}</div>
+                {o.tags?.length > 0 && <div className="tags">{o.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
                 {!o.withinBudget && <div className="small red">{money(o.overBudgetBy)} over your budget</div>}
                 {hasBudget && o.withinBudget && <div className="small green">✓ Fits your budget</div>}
+                <div className="opt-pick">{selected === o.id ? '✓ Selected' : 'Choose'}</div>
               </div>
             ))}
           </div>
@@ -138,38 +190,59 @@ export default function ItemDetail() {
         </Card>
       )}
 
-      {deferred && (
-        <Card className="deferred-note">
-          <b>⏸️ On hold until {fmtDate(deferred.untilDate)}</b>
-          {deferred.untilMiles && <span className="small"> or {deferred.untilMiles.toLocaleString()} mi</span>}
-          <div className="small muted">We'll remind you before then.</div>
-          <button className="link small" onClick={cancelHold}>Cancel reminder</button>
-          {error && <p className="error small">{error}</p>}
-        </Card>
+      {/* Action bar: stays at the bottom while you scroll */}
+      {!nothingDue && !booked && (
+        <div className="action-bar">
+          <div className="action-info">
+            {selectedOpt ? <><b>{selectedOpt.label}</b><span className="muted"> · {money(selectedOpt.price)}</span></> : <b>{item.name}</b>}
+            {item.locked && <div className="small muted">🔒 {item.lockReason || 'This is a safety item, so it can’t be deferred.'}</div>}
+          </div>
+          <div className="action-btns">
+            {item.canDefer && !item.status && (
+              <button className="btn ghost" onClick={() => setShowNotNow(true)}>Not now</button>
+            )}
+            <button className="btn" onClick={bookNow}>Book this fix{selectedOpt && ` · ${money(selectedOpt.price)}`}</button>
+          </div>
+        </div>
       )}
-
-      {booked && (
-        <Card className="deferred-note"><b>📅 Booked for {booked.slot}</b><div className="small muted">Ref {booked.bookingId}</div></Card>
-      )}
-
-      <div className="actions">
-        {!nothingDue && !booked && (
-          <button className="btn full" onClick={bookNow}>
-            Book this fix
-          </button>
-        )}
-        {!nothingDue && item.canDefer && !item.status && (
-          <button className="btn ghost full" onClick={() => setShowNotNow(true)}>Not now</button>
-        )}
-        {item.locked && (
-          <p className="small muted center">🔒 {item.lockReason || 'This is a safety item, so it can’t be deferred.'}</p>
-        )}
-      </div>
-
-      </section>
-      </div>
 
       {showNotNow && <NotNowModal item={item} onClose={() => setShowNotNow(false)} onChanged={reload} />}
     </>
+  )
+}
+
+// 4 -> "4 days", 21 -> "3 weeks", 90 -> "3 months"
+function fmtDays(d) {
+  if (d < 14) return `${d} day${d === 1 ? '' : 's'}`
+  if (d < 60) return `${Math.round(d / 7)} weeks`
+  return `${Math.round(d / 30)} months`
+}
+
+// "Pads measured 3.1 mm ... (replace at 3 mm, new pads are 10 mm)" -> { now: 3.1, min: 3, max: 10, unit: 'mm' }
+function parseWear(text) {
+  const m = /([\d.]+)\s*(mm|\/32")?[^(]*\(replace at ([\d.]+)\s*(mm|\/32")?,\s*new[^\d]*([\d.]+)\s*(mm|\/32")?\)/i.exec(text || '')
+  if (!m) return null
+  const unit = m[2] || m[4] || m[6] || ''
+  const [now, min, max] = [Number(m[1]), Number(m[3]), Number(m[5])]
+  if (!(max > min)) return null
+  return { now, min, max, unit }
+}
+
+// New on the left, worn out on the right; marker at the measured value.
+function WearMeter({ now, min, max, unit }) {
+  // Scale from 0 to max so the "replace" zone is visible.
+  const pos = (v) => `${100 - (Math.max(0, Math.min(max, v)) / max) * 100}%`
+  const life = Math.max(0, Math.round(((now - min) / (max - min)) * 100))
+  return (
+    <div className="wear">
+      <div className="row between small"><span className="muted">Wear</span><b className={life <= 10 ? 'red' : ''}>{life}% life left</b></div>
+      <div className="wear-track">
+        <div className="wear-zone" style={{ left: pos(min) }} title={`Replace at ${min} ${unit}`} />
+        <div className="wear-marker" style={{ left: pos(now) }}><span>{now} {unit}</span></div>
+      </div>
+      <div className="wear-scale small muted">
+        <span>New · {max} {unit}</span><span>Replace · {min} {unit}</span>
+      </div>
+    </div>
   )
 }
