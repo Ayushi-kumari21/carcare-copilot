@@ -31,9 +31,17 @@ const PAGE_TITLES = [
 ]
 
 // Laptop only: a white bar above each page with where you are and who is signed in.
+// Sign out: forget the OTP session and the car on this device, back to the start.
+function useSignOut() {
+  const { reset, showToast } = useApp()
+  const navigate = useNavigate()
+  return () => { reset(); navigate('/'); showToast('Signed out.') }
+}
+
 function TopBar() {
   const { car, verified } = useApp()
   const { pathname } = useLocation()
+  const signOut = useSignOut()
   const [, section, title] = PAGE_TITLES.find(([p]) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))
   const onDealer = pathname.startsWith('/dealer')
   return (
@@ -43,6 +51,9 @@ function TopBar() {
         {onDealer ? <><span className="avatar">SD</span><span className="who">Service director</span></>
           : verified && car ? <><span className="avatar"><Icon name="car" className="nav-icon" /></span><span className="who">{car.year} {car.make} {car.model}</span></>
           : <span className="who muted">Not signed in</span>}
+        {!onDealer && verified && (
+          <button className="signout" onClick={signOut} title="Sign out"><Icon name="logout" size={16} /> Sign out</button>
+        )}
       </div>
     </div>
   )
@@ -51,6 +62,7 @@ function TopBar() {
 function Header() {
   const { car, verified } = useApp()
   const navigate = useNavigate()
+  const signOut = useSignOut()
   const onDealer = useLocation().pathname.startsWith('/dealer')
   const brand = (to) => (
     <div className="brand" onClick={() => navigate(to)}><span className="logo-mark" aria-hidden="true">C</span>CarCare <b>Copilot</b></div>
@@ -80,6 +92,7 @@ function Header() {
         {verified && car && <span className="nav-section">Tools</span>}
         {verified && car && <NavLink to="/warning-light"><Icon name="light" className="nav-icon" />Warning light</NavLink>}
         {verified && car && <NavLink to="/outbox"><Icon name="outbox" className="nav-icon" />Outbox</NavLink>}
+        {verified && <button className="nav-signout" onClick={signOut}><Icon name="logout" className="nav-icon" />Sign out</button>}
       </nav>
     </header>
   )

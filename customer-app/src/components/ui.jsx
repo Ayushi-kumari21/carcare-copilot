@@ -72,6 +72,7 @@ const ICON_PATHS = {
   check: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-4-9 3 3 5-6',
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z',
   note: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',
+  logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v5l3 2',
 }
 export function Icon({ name, size = 18, className = '' }) {
