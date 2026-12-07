@@ -49,6 +49,8 @@ export default function VinScreen() {
     setLoading(false)
   }
 
+  // A failed lookup hides the previous car, so "Unlock my car" can't open the wrong one.
+  const shown = car && !loading && !error
   const specsCard = car && (
     <Card>
       <div className="row between">
@@ -98,8 +100,8 @@ export default function VinScreen() {
         </Card>
 
         {loading && <Spinner text="Checking NHTSA records…" />}
-        {car && !loading && specsCard}
-        {car && !loading && (
+        {shown && specsCard}
+        {shown && (
           <Card className="locked">
             <div className="lock-icon"><Icon name="lock" size={30} /></div>
             <p><b>Your service health, repair costs and dealer options are private.</b></p>
@@ -109,7 +111,7 @@ export default function VinScreen() {
         )}
       </section>
 
-      {!car && !loading && (
+      {!shown && !loading && (
         <section className="col desktop-only">
           <Card className="how-it-works">
             <div className="label">How it works</div>
@@ -124,7 +126,7 @@ export default function VinScreen() {
         </section>
       )}
 
-      {car && !loading && (
+      {shown && (
         <section className="col">
           <Card>
             <div className="label">Open safety recalls{car.recalls.length > 0 && ` (${car.recalls.length})`}</div>
