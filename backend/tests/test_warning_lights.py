@@ -27,7 +27,7 @@ def fake_claude(monkeypatch, answer=None, error=False):
 
 def test_catalog_lists_all_lights_with_samples_marked(client):
     lights = client.get("/api/warning-lights").json()
-    assert len(lights) == 12
+    assert len(lights) == 20
     with_img = [l["id"] for l in lights if l["img"]]
     assert with_img == ["check-engine", "oil", "tpms"]
     assert all(l["meaning"] and l["action"] for l in lights)

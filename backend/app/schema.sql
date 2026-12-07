@@ -228,3 +228,13 @@ CREATE INDEX IF NOT EXISTS idx_declines_dealer  ON declines(dealer_id);
 CREATE INDEX IF NOT EXISTS idx_contracts_dealer ON deferral_contracts(dealer_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_dealer  ON bookings(dealer_id);
 CREATE INDEX IF NOT EXISTS idx_outbox_customer  ON outbox(customer_id);
+
+-- Urgency alerts already sent: one per car, item and urgency level (see alerts.py).
+CREATE TABLE IF NOT EXISTS alerts_sent (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    vin      TEXT NOT NULL REFERENCES vehicles(vin) ON DELETE CASCADE,
+    item_id  TEXT NOT NULL,
+    level    TEXT NOT NULL CHECK (level IN ('critical', 'high', 'medium')),
+    sent_at  TEXT NOT NULL,
+    UNIQUE (vin, item_id, level)
+);

@@ -175,9 +175,15 @@ def simulate(db: sqlite3.Connection, days: int) -> dict:
                            "daysLeft": left, "milesLeft": c["safe_until_mi"] - c["odometer_mi"],
                            "text": f"{c['item_name']}: still safe for {left} more day{'s' if left != 1 else ''}."})
 
+    # 4. Items that became urgent on the new date -> email/SMS alerts by urgency.
+    from app import alerts
+    alerts_sent = alerts.send_all(db)
+
     parts = [f"Moved to {nice_date(new)}."]
     parts.append(f"{len(expired)} promise{'s' if len(expired) != 1 else ''} expired, "
                  f"{len(expired)} reminder{'s' if len(expired) != 1 else ''} sent.")
+    if alerts_sent:
+        parts.append(f"{alerts_sent} urgency alert{'s' if alerts_sent != 1 else ''} sent.")
     if completed:
         parts.append(f"{len(completed)} booking{'s' if len(completed) != 1 else ''} completed.")
     return {
@@ -186,6 +192,7 @@ def simulate(db: sqlite3.Connection, days: int) -> dict:
         "days": days,
         "expired": expired,
         "remindersSent": len(expired),
+        "alertsSent": alerts_sent,
         "stillSafe": still_safe,
         "bookingsCompleted": completed,
         "otherCustomersCameBack": comebacks,

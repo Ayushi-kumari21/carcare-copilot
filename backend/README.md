@@ -106,7 +106,7 @@ pytest -q
 | DELETE | `/api/vehicle/{vin}/bookings/{id}` | owner (token) | cancel a booking |
 | GET | `/api/vehicle/{vin}/outbox` | owner (token) | every email/SMS sent to the owner |
 | POST | `/api/vehicle/{vin}/ask` | owner (token) | Ask Copilot: answers from this car's record only, with sources |
-| GET | `/api/warning-lights` | anyone | the 12 warning lights we can explain |
+| GET | `/api/warning-lights` | anyone | the 20 warning lights we can explain |
 | POST | `/api/warning-light` | anyone | explain a light from a sample id or a dashboard photo |
 | GET | `/api/demo/clock` | public | the app's own date |
 | POST | `/api/demo/simulate-time` | public | jump `{"days": 45}` ahead: promises expire, reminders sent |
@@ -156,7 +156,7 @@ backend/
     dealer.py      # dealer console data (store = apex, prime or all)
     ai.py          # the one place that calls Claude (optional)
     copilot.py     # Ask Copilot: facts from the car's record, number check, rules fallback
-    warning_lights.py # the 12 warning lights, samples and photo reading
+    warning_lights.py # the 20 warning lights, samples and photo reading
   data/          # SQLite database file is created here (not committed)
   tests/         # automated tests
   .env.example   # copy to .env; never commit .env

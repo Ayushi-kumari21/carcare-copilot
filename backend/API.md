@@ -90,8 +90,17 @@ Prices on the health card follow the chosen service center, so re-fetch it after
                  "itemId": "recall", "minutes": 60, "price": 0,
                  "status": null},     // or {"type": "booked", "slot": "…", "bookingId": "BK1101"}
  "items": [ITEM, …],
- "costNote": "Sample prices for the prototype. …"}
+ "costNote": "Sample prices for the prototype. …",
+ "alerts": [{"itemId": "brakes", "name": "Front brake pads", "level": "critical", "tier": "Critical",
+             "dueText": "About 100 miles left (about 4 days).", "channels": ["email", "sms"],
+             "sentAt": "2026-12-03T09:00:00"}, …]}
 ```
+Opening the health card also sends any urgency alerts the car is owed (once per item and level):
+critical → email + SMS, high → email + SMS, medium → email, low → none. Booked or put-off items don't alert.
+`alerts` lists the critical/high ones still open, most urgent first, for a banner.
+`delivery: {"email": bool, "sms": bool}` says which messages really reach this owner (only your demo
+contact, and only with Gmail / Twilio set up). Everything else is only shown in the Outbox. Simulate Time checks every car too.
+
 Items come most urgent first. One `ITEM`:
 ```json
 {"id": "brakes", "name": "Front brake pads", "icon": "🛑",
@@ -223,7 +232,7 @@ bookings, promises, prices at the owner's service center), and `sources` says wh
 ## Warning lights (no login)
 
 ### `GET /api/warning-lights`
-All 12 lights we can explain. The 3 samples (`check-engine`, `oil`, `tpms`) have an `img`.
+All 20 lights we can explain. The 3 samples (`check-engine`, `oil`, `tpms`) have an `img`.
 
 ### `POST /api/warning-light`
 Send **either** a sample id **or** a photo.
