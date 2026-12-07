@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
 import { fmtDate } from '../api'
+import { sentLabel } from '../delivery'
 import MileageBox from '../components/MileageBox'
 import ServiceCenterRow from '../components/ServiceCenterRow'
 import ServiceHistory from '../components/ServiceHistory'
@@ -41,7 +42,7 @@ export default function HealthCard() {
             <div key={a.itemId} className={'alert-banner ' + a.level} role="button" onClick={() => navigate(`/item/${a.itemId}`)}>
               <span className="alert-tag">{a.level === 'critical' ? 'Urgent' : 'Due soon'}</span>
               <span><b>{a.name}:</b> {a.dueText.charAt(0).toLowerCase() + a.dueText.slice(1)}</span>
-              <span className="small muted alert-sent">{a.channels.includes('sms') ? 'Email and SMS sent' : 'Email sent'}</span>
+              <span className="small muted alert-sent">{sentLabel(a.channels, data.delivery)}</span>
             </div>
           ))}
         </div>

@@ -18,7 +18,7 @@ export default function Outbox() {
   return (
     <>
       <h1>Outbox</h1>
-      <p className="muted">Texts and emails sent to the customer during this demo.</p>
+      <p className="muted">Every text and email for this car. Ones marked "Sent" really went out; the rest are shown here for the demo.</p>
       {!(car && verified) && <Card className="center muted">Unlock a car to see its messages.</Card>}
       {car && verified && !messages && <Spinner />}
       {messages?.length === 0 && <Card className="center muted">No messages yet. Book a service or defer an item.</Card>}
@@ -33,6 +33,7 @@ export default function Outbox() {
             {m.kind && <span className="muted">{KIND_LABEL[m.kind] || m.kind}{m.kind === 'alert' && TIER[m.urgency] ? ` · ${TIER[m.urgency]}` : ''}</span>}
             {m.status === 'sent' && <span className="msg-status sent">Sent ✓</span>}
             {m.status === 'failed' && <span className="msg-status failed">Not delivered</span>}
+            {m.status === 'recorded' && <span className="msg-status">Shown here only</span>}
           </div>
           {m.subject && <p><b>{m.subject}</b></p>}
           <p>{m.body}</p>

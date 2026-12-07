@@ -320,6 +320,7 @@ a.source-chip:hover { background: #e0e7ff; }
 .msg-status { font-size: .72rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px; }
 .msg-status.sent { background: var(--green-bg); color: #166534; }
 .msg-status.failed { background: var(--red-bg); color: #991b1b; }
+.msg-status:not(.sent):not(.failed) { background: var(--bg, #f1f5f9); color: #64748b; }
 
 /* Floating Ask Copilot bubble */
 .chat-fab { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 9; width: 58px; height: 58px; border-radius: 50%;
