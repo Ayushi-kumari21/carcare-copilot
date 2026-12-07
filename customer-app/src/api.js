@@ -493,3 +493,7 @@ export const getDealerBookings = (store, status = 'all') => dealer(`bookings?sta
 export const getDealerDeclines = (store) => dealer('declines', store)
 export const getDealerPromises = (store) => dealer('promises', store)
 export const getDealerRoiDefaults = (store) => dealer('roi-defaults', store)
+// Call today: critical safety alerts the service advisor phones about. outcome: booked | call_back | no_answer | declined
+export const getDealerCalls = (store) => dealer('calls', store)
+export const logDealerCall = (alertId, outcome) =>
+  http(`/api/dealer/calls/${alertId}`, { method: 'POST', body: JSON.stringify({ outcome }) })
