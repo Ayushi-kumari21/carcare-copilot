@@ -103,33 +103,122 @@ export default function Booking() {
     setBusy(false)
   }
 
+  const morning = times.filter((t) => timeOf(t.label) < 12 * 60)
+  const afternoon = times.filter((t) => timeOf(t.label) >= 12 * 60)
+  const step = slot ? 3 : 2
+
   if (confirmed) {
+    const where = centers.find((c) => c.id === confirmed.serviceCenter.id) || confirmed.serviceCenter
     return (
-      <Card className="center">
-        <div className="big">✅</div>
-        <h2>You're booked!</h2>
-        <p><b>{confirmed.slot}</b><br />{confirmed.serviceCenter.name}</p>
-        {confirmed.items.map((l) => (
-          <div key={l.itemId} className="row between small"><span>{l.name} · {l.optionLabel}</span><b>{l.price === 0 ? 'FREE' : money(l.price)}</b></div>
-        ))}
-        <hr />
-        <p className="muted">Ref {confirmed.id} · Total {money(confirmed.total)}</p>
-        {confirmed.afterDeferral && <p className="small green">👍 Thanks for coming back to an item you put off.</p>}
-        <p className="small">We sent a text and an email with the details.</p>
-        <button className="btn full" onClick={() => navigate('/outbox')}>See messages</button>
-        <button className="btn ghost full" onClick={() => navigate('/health')}>Back to my car</button>
-      </Card>
+      <div className="narrow booked-page">
+        <div className="booked-hero">
+          <div className="booked-tick" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="38" height="38"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </div>
+          <h1>You're booked!</h1>
+          <p className="muted">We sent a text and an email with the details.</p>
+        </div>
+        <Card className="appt-card">
+          <div className="appt-when">
+            <div className="appt-date">
+              <span>{dateParts(confirmed.slotAt).month}</span>
+              <b>{dateParts(confirmed.slotAt).day}</b>
+            </div>
+            <div>
+              <div className="label">When</div>
+              <b>{confirmed.slot}</b>
+              {minutes > 0 && <div className="small muted">About {fmtMinutes(minutes)}</div>}
+            </div>
+          </div>
+          <div className="appt-row"><div className="label">Where</div><b>{where.name}</b>{where.address && <div className="small muted">{where.address}{where.phone && ` · ${where.phone}`}</div>}</div>
+          <div className="appt-row">
+            <div className="label">What</div>
+            {confirmed.items.map((l) => (
+              <div key={l.itemId} className="row between small"><span>{l.name} · <span className="muted">{l.optionLabel}</span></span><b>{l.price === 0 ? 'FREE' : money(l.price)}</b></div>
+            ))}
+          </div>
+          <div className="appt-total row between"><span>Total</span><b>{confirmed.total === 0 ? 'FREE' : money(confirmed.total)}</b></div>
+          <div className="small muted">Ref {confirmed.id}</div>
+          {confirmed.afterDeferral && <p className="small green">👍 Thanks for coming back to an item you put off.</p>}
+        </Card>
+        <div className="stack">
+          <button className="btn full" onClick={() => downloadIcs(confirmed, where, minutes || 60)}>📅 Add to calendar</button>
+          <div className="row booked-actions">
+            <button className="btn ghost" onClick={() => navigate('/outbox')}>See messages</button>
+            <button className="btn ghost" onClick={() => navigate('/health')}>Back to my car</button>
+          </div>
+        </div>
+      </div>
     )
   }
+
+  const slotButton = (s) => (
+    <button
+      key={s.id} disabled={s.taken} title={s.taken ? 'Already booked' : undefined}
+      className={'slot' + (slot?.id === s.id ? ' selected' : '') + (s.taken ? ' taken' : '')}
+      onClick={() => setSlot(s)}
+    >
+      <span className="slot-time">{s.label.split(' · ')[1]}</span>
+      {s.taken && <span className="taken-tag">Booked</span>}
+    </button>
+  )
 
   return (
     <>
       <button className="link back" onClick={() => navigate(-1)}>← Back</button>
       <h1>Book service</h1>
-      <div className="split booking-layout">
+      <ol className="stepper" aria-label="Booking steps">
+        {['Service center', 'Day & time', 'Confirm'].map((label, i) => (
+          <li key={label} className={i + 1 < step ? 'done' : i + 1 === step ? 'current' : ''}>
+            <span className="step-num">{i + 1 < step ? '✓' : i + 1}</span>{label}
+          </li>
+        ))}
+      </ol>
+
+      <div className="split checkout">
       <section className="col">
       <Card>
-        <div className="label">What we'll do</div>
+        <div className="label">1 · Service center</div>
+        <div className="center-cards" role="radiogroup" aria-label="Service center">
+          {centers.map((c) => (
+            <button key={c.id} role="radio" aria-checked={c.id === center.id}
+              className={'center-card' + (c.id === center.id ? ' selected' : '')}
+              onClick={() => c.id !== center.id && changeCenter(c.id)}>
+              <span className="radio-dot" />
+              <span className="center-card-body">
+                <b>{c.name}</b>
+                <span className="small muted">{c.address}</span>
+              </span>
+              <span className="center-dist">{c.distance}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="label">2 · Pick a day and time</div>
+        <div className="date-strip">
+          {schedule.days.map((d, i) => {
+            const p = dateParts(d.date)
+            return (
+              <button key={d.date} className={'date-tile' + (i === dayIdx ? ' selected' : '') + (d.slots.length === 0 ? ' full' : '')}
+                onClick={() => { setDayIdx(i); setSlot(null) }} title={d.label}>
+                <span className="dt-wd">{p.weekday}</span>
+                <b className="dt-day">{p.day}</b>
+                <span className="dt-open">{d.slots.length ? `${d.slots.length} open` : 'Full'}</span>
+              </button>
+            )
+          })}
+        </div>
+        {day.slots.length === 0 && <p className="small muted">Fully booked. Try another day.</p>}
+        {morning.length > 0 && <><div className="slot-group">☀️ Morning</div><div className="slots">{morning.map(slotButton)}</div></>}
+        {afternoon.length > 0 && <><div className="slot-group">🌤️ Afternoon</div><div className="slots">{afternoon.map(slotButton)}</div></>}
+      </Card>
+      </section>
+
+      <aside className="col order-col">
+      <Card className="order-summary">
+        <div className="label">3 · Your booking</div>
         {items.map((i) => (
           <div key={i.id} className="row between book-line">
             <span>{i.icon} {i.name}{optionFor(i) && <span className="small muted"> · {optionFor(i).label}</span>}</span>
@@ -138,7 +227,7 @@ export default function Booking() {
         ))}
         {addable.length > 0 && (
           <div className="addable">
-            <div className="small muted">Want to add anything else while you're there?</div>
+            <div className="small muted">Add anything else while you're there?</div>
             {addable.map((i) => (
               <button key={i.id} className="add-chip" onClick={() => setExtraIds([...extraIds, i.id])}>
                 + {i.icon} {i.name} · {i.isRecall ? 'Free' : money(i.costNow)}
@@ -147,59 +236,51 @@ export default function Booking() {
           </div>
         )}
         {extraIds.length > 0 && <button className="link small" onClick={() => setExtraIds([])}>Remove added items</button>}
-        <hr />
-        <div className="row between"><b>Estimated total</b><b>{total === 0 ? 'FREE' : money(total)}</b></div>
-        {minutes > 0 && <div className="small muted">⏱️ Takes {fmtMinutes(minutes)}</div>}
+        <div className="order-facts">
+          <div className="row between"><span className="muted">Where</span><b>{schedule.serviceCenter.name}</b></div>
+          <div className="row between"><span className="muted">When</span><b className={slot ? '' : 'muted'}>{slot ? slot.label : 'Pick a time'}</b></div>
+          {minutes > 0 && <div className="row between"><span className="muted">Takes about</span><b>{fmtMinutes(minutes)}</b></div>}
+        </div>
+        <div className="order-total row between"><span>Estimated total</span><b>{total === 0 ? 'FREE' : money(total)}</b></div>
+        {error && <p className="error">{error}</p>}
+        <button className="btn full" disabled={!slot || busy || items.length === 0} onClick={confirm}>
+          {busy ? 'Booking…' : slot ? 'Confirm booking' : 'Pick a time to continue'}
+        </button>
         {data.costNote && <p className="cost-note">{data.costNote}</p>}
       </Card>
-
-      <Card>
-        <div className="label">Service center</div>
-        <select value={center.id} onChange={(e) => changeCenter(e.target.value)}>
-          {centers.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.distance}</option>)}
-        </select>
-        <p className="small muted">{schedule.serviceCenter.address}</p>
-      </Card>
-
-      </section>
-      <section className="col">
-      <Card>
-        <div className="label">Pick a day</div>
-        <div className="days">
-          {schedule.days.map((d, i) => (
-            <button key={d.date} className={'day' + (i === dayIdx ? ' selected' : '')} onClick={() => { setDayIdx(i); setSlot(null) }}>
-              {d.label}
-            </button>
-          ))}
-        </div>
-        <div className="label" style={{ marginTop: '.8rem' }}>Pick a time</div>
-        {day.slots.length === 0 && <p className="small muted">Fully booked. Try another day.</p>}
-        <div className="slots">
-          {times.map((s) => (
-            <button
-              key={s.id} disabled={s.taken} title={s.taken ? 'Already booked' : undefined}
-              className={'slot' + (slot?.id === s.id ? ' selected' : '') + (s.taken ? ' taken' : '')}
-              onClick={() => setSlot(s)}
-            >
-              {s.label.split(' · ')[1]}
-              {s.taken && <span className="taken-tag">Booked</span>}
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      {error && <p className="error">{error}</p>}
-      {slot && (
-        <Card className="book-summary">
-          <b>{slot.label}</b> at {schedule.serviceCenter.name}
-          <div className="small">{total === 0 ? 'Free' : money(total)}{minutes > 0 && ` · about ${fmtMinutes(minutes)}`}</div>
-        </Card>
-      )}
-      <button className="btn full" disabled={!slot || busy || items.length === 0} onClick={confirm}>
-        {busy ? 'Booking…' : slot ? 'Confirm booking' : 'Pick a time'}
-      </button>
-      </section>
+      </aside>
       </div>
     </>
   )
+}
+
+// "2026-12-08" or "2026-12-08T16:00" -> { weekday: 'Tue', day: 8, month: 'Dec' }
+function dateParts(iso) {
+  const d = new Date((iso || '').length <= 10 ? iso + 'T00:00' : iso)
+  return {
+    weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
+    day: d.getDate(),
+    month: d.toLocaleDateString('en-US', { month: 'short' }),
+  }
+}
+
+// Download a calendar file (.ics) for the appointment. Works with Google, Apple and Outlook calendars.
+function downloadIcs(b, where, minutes) {
+  const start = new Date(b.slotAt)
+  const end = new Date(start.getTime() + minutes * 60000)
+  const stamp = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`
+  const esc = (t) => String(t || '').replace(/[\\,;]/g, (c) => '\\' + c)
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CarCare Copilot//EN', 'BEGIN:VEVENT',
+    `UID:${b.id}@carcare-copilot`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    `SUMMARY:${esc('Car service at ' + where.name)}`,
+    `LOCATION:${esc([where.name, where.address].filter(Boolean).join(', '))}`,
+    `DESCRIPTION:${esc(b.items.map((l) => l.name).join(', ') + ' · Ref ' + b.id)}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+  const a = document.createElement('a')
+  a.href = url; a.download = `carcare-booking-${b.id}.ics`
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

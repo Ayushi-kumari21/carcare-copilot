@@ -269,7 +269,7 @@ function BookingsKpi({ s, upcoming }) {
       <div className="row between kpi-row"><div className="kpi-value">{s.upcomingBookings.count}</div><span className="small"><b>{money(s.upcomingBookings.value)}</b> <span className="muted">· next 7 days</span></span></div>
       <div className="columns">
         {days.map((d) => (
-          <div key={d.key} className="col" title={`${d.full}: ${d.count} booking${d.count === 1 ? '' : 's'}, ${money(d.value)}`}>
+          <div key={d.key} className="cchart" title={`${d.full}: ${d.count} booking${d.count === 1 ? '' : 's'}, ${money(d.value)}`}>
             <span className="col-count">{d.count || ''}</span>
             <div className="col-bar" style={{ height: `${d.count ? Math.max(8, (d.count / max) * 100) : 3}%` }} />
             <span className="col-label">{d.label}</span>
