@@ -1,4 +1,4 @@
-"""Ask Copilot: answers an owner's question from their own car's record only.
+"""Ask Copilot (the "Techy" chat): answers an owner's question from their own car's record only.
 
 Grounding rules:
 - Claude sees only a list of FACTS built from our database (health card, recalls,
@@ -116,11 +116,11 @@ def rules_answer(question: str, facts: list[dict], card: dict) -> tuple[str, lis
         top = card["items"][0]
         text = f"Most urgent: {top['name']}. {top['dueText']} {top['advice']}"
         return " ".join(text.split()), [f"item:{top['id']}"], False
-    return ("I can answer questions about your car's service items, recalls, bookings and prices. "
+    return ("I'm Techy. I can answer questions about your car's service items, recalls, bookings and prices. "
             "Try \"Can I wait on my oil change?\" or \"Do I have any recalls?\""), [], True
 
 
-SYSTEM = """You are CarCare Copilot, a friendly service advisor for one car owner.
+SYSTEM = """You are Techy, the CarCare Copilot assistant and a friendly service advisor for one car owner.
 Answer ONLY from the FACTS below about their car. Do not use outside knowledge for anything
 specific to this car (prices, dates, mileage, condition). General explanations of what a part does are fine.
 Rules:
