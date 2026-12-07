@@ -180,9 +180,13 @@ def _record(db, customer, dealer_id, channel, subject, body, urgency, kind, stam
     notify.deliver(db, cur.lastrowid)
 
 
-def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict], pickup: bool = False) -> dict:
+def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict], pickup: bool = False,
+         replaces: str | None = None) -> dict:
+    """replaces = the id of a booking to move. The old one is cancelled in the same transaction, so if
+    the new time fails the old booking stays as it was, and the customer gets one "Moved" message."""
     on = health_card.today(db)
     customer = _customer(db, vin)
+    old = _cancel_row(db, vin, replaces) if replaces else None
     dealer = db.execute("SELECT * FROM dealers WHERE id = ?", (customer["dealer_id"],)).fetchone()
     car = db.execute("SELECT * FROM vehicles WHERE vin = ?", (vin,)).fetchone()
 
@@ -251,13 +255,15 @@ def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict], pick
     urgency = min(levels, key=lambda l: health.URGENCY_ORDER[l])
     what = ", ".join(f"{l['name']} ({l['optionLabel']})" for l in lines)
     first = customer["name"].split()[0]
-    _record(db, customer, dealer["id"], "email", f"Booked: {label} at {dealer['name']}",
-            f"Hi {first}, you're booked at {dealer['name']}, {dealer['address']}, on {label}. "
+    moved = f" (moved from {old['slot']})" if old else ""
+    _record(db, customer, dealer["id"], "email",
+            f"{'Moved' if old else 'Booked'}: {label} at {dealer['name']}",
+            f"Hi {first}, you're booked at {dealer['name']}, {dealer['address']}, on {label}{moved}. "
             f"Work: {what}. Total ${total}. Booking {bid}."
             + (f" Free pickup: our driver collects your car from home at {pickup_time(slot_id)} and brings it back "
                "when it's done." if pickup else ""), urgency, "booking", stamp)
     _record(db, customer, dealer["id"], "sms", None,
-            f"CarCare: booked {label} at {dealer['name']}. Total ${total}. Ref {bid}."
+            f"CarCare: {'moved to' if old else 'booked'} {label} at {dealer['name']}. Total ${total}. Ref {bid}."
             + (f" Free pickup at {pickup_time(slot_id)}." if pickup else ""), urgency, "booking", stamp)
 
     view = booking_view(db, db.execute("SELECT * FROM bookings WHERE id = ?", (bid,)).fetchone())
@@ -273,6 +279,15 @@ def list_bookings(db: sqlite3.Connection, vin: str) -> list[dict]:
 
 
 def cancel(db: sqlite3.Connection, vin: str, booking_id: str) -> dict:
+    row = _cancel_row(db, vin, booking_id)
+    customer = _customer(db, vin)
+    _record(db, customer, row["dealer_id"], "email", f"Cancelled: {row['slot']}",
+            f"Your booking {booking_id} on {row['slot']} is cancelled.", None, "booking", _stamp(db))
+    return booking_view(db, db.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone())
+
+
+def _cancel_row(db, vin, booking_id):
+    """Mark a confirmed booking cancelled and undo its "came back". Sends nothing."""
     row = db.execute("SELECT * FROM bookings WHERE id = ? AND vin = ?", (booking_id, vin)).fetchone()
     if row is None:
         raise BookingError(404, "No such booking for this car.")
@@ -289,10 +304,7 @@ def cancel(db: sqlite3.Connection, vin: str, booking_id: str) -> dict:
         if c:
             back = "active" if date.fromisoformat(c["safe_until_date"]) >= on else "expired"
             db.execute("UPDATE deferral_contracts SET status = ? WHERE id = ?", (back, c["id"]))
-    customer = _customer(db, vin)
-    _record(db, customer, row["dealer_id"], "email", f"Cancelled: {row['slot']}",
-            f"Your booking {booking_id} on {row['slot']} is cancelled.", None, "booking", _stamp(db))
-    return booking_view(db, db.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone())
+    return row
 
 
 def outbox(db: sqlite3.Connection, vin: str) -> list[dict]:

@@ -269,6 +269,8 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
     def new_booking(vin, cust_id, dealer_id, items, day, source, status):
         nonlocal booking_counter
         booking_counter += 1
+        if day.weekday() == 6:                    # service centers are closed on Sundays
+            day -= timedelta(days=1)
         bid = f"BK{booking_counter}"
         conn.execute(
             "INSERT INTO bookings (id, vin, customer_id, dealer_id, slot, item_ids, option_key, "

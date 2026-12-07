@@ -361,6 +361,7 @@ class BookingIn(BaseModel):
     slot: str = Field(description="A slot id from GET /slots, e.g. 2026-12-04T09:00")
     items: list[BookingItemIn] = Field(min_length=1, max_length=10)
     pickup: bool = Field(default=False, description="Free pickup and drop-off at home (driver comes 30 min before).")
+    replaces: str | None = Field(default=None, description="To change a booking's time: the id of the booking to move.")
 
 
 def _booking_call(fn, *args):
@@ -381,7 +382,7 @@ def create_booking(vin: str, body: BookingIn, session=Depends(auth.require_owner
     """Book items into a slot. Prices come from the dealer's price list. Items the owner had put off
     turn their promise into 'converted' (and the decline into 'recovered')."""
     return _booking_call(bookings.book, db, session["vin"], body.slot, [i.model_dump() for i in body.items],
-                         body.pickup)
+                         body.pickup, body.replaces)
 
 
 @app.get("/api/vehicle/{vin}/bookings", tags=["private"])

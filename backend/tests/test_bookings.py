@@ -230,3 +230,39 @@ def test_no_pickup_by_default(client):
     r = client.post(f"/api/vehicle/{SARAH_VIN}/bookings", headers=bearer(token),
                     json={"slot": slot, "items": [{"itemId": "oil"}]})
     assert r.status_code == 201 and r.json()["pickup"] is None
+
+
+# ---------- changing the time ----------
+
+def move(client, h, old_id, items, slot):
+    return client.post(f"{URL}/bookings", headers=h, json={"slot": slot, "items": items, "replaces": old_id})
+
+
+def test_move_booking_in_one_step(client, h):
+    old = book(client, h, [{"itemId": "brakes"}], first_free(client, h, 0, 0)).json()
+    new_slot = first_free(client, h, 1, 0)
+    res = move(client, h, old["id"], [{"itemId": "brakes"}], new_slot)
+    assert res.status_code == 201
+    new = res.json()
+    assert new["slotAt"] == new_slot and new["id"] != old["id"]
+    assert one("SELECT status FROM bookings WHERE id = ?", old["id"])[0] == "cancelled"
+    msgs = client.get(f"{URL}/outbox", headers=h).json()
+    booking_msgs = [m for m in msgs if m["kind"] == "booking"]
+    assert not any((m["subject"] or "").startswith("Cancelled") for m in booking_msgs)
+    email = next(m for m in booking_msgs if (m["subject"] or "").startswith("Moved"))
+    assert f"moved from {old['slot']}" in email["body"]
+    assert any(m["channel"] == "sms" and "moved to" in m["body"] for m in booking_msgs)
+
+
+def test_failed_move_keeps_the_old_booking(client, h):
+    old = book(client, h, [{"itemId": "brakes"}], first_free(client, h, 0, 0)).json()
+    res = move(client, h, old["id"], [{"itemId": "brakes"}], "2020-01-01T09:00")
+    assert res.status_code == 422
+    assert one("SELECT status FROM bookings WHERE id = ?", old["id"])[0] == "confirmed"
+
+
+def test_move_needs_a_live_booking(client, h):
+    assert move(client, h, "BK9999", [{"itemId": "brakes"}], first_free(client, h)).status_code == 404
+    old = book(client, h, [{"itemId": "brakes"}]).json()
+    client.delete(f"{URL}/bookings/{old['id']}", headers=h)
+    assert move(client, h, old["id"], [{"itemId": "brakes"}], first_free(client, h)).status_code == 409
