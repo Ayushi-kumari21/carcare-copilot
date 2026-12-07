@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import auth, bookings, notify, copilot, dealer, deferrals, demo, health_card, nhtsa, warning_lights
+from app import alerts, auth, bookings, notify, copilot, dealer, deferrals, demo, health_card, nhtsa, warning_lights
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -292,8 +292,12 @@ def change_service_center(vin: str, body: ServiceCenterIn, session=Depends(auth.
 @app.get("/api/vehicle/{vin}/health", tags=["private"])
 def vehicle_health(vin: str, session=Depends(auth.require_owner), db=Depends(get_db)):
     """The car-health card: every service item with urgency, the safety lock,
-    cost of skipping (1/3/6 months) and budget options."""
-    return health_card.build(db, session["vin"])
+    cost of skipping (1/3/6 months) and budget options. Also sends any urgency alerts the car
+    is owed (email + SMS by urgency) and lists them in `alerts` for the banner."""
+    card = health_card.build(db, session["vin"])
+    alerts.send_due(db, session["vin"], card)
+    card["alerts"] = alerts.recent(db, session["vin"], card)
+    return card
 
 
 @app.get("/api/vehicle/{vin}/items/{item_id}/options", tags=["private"])

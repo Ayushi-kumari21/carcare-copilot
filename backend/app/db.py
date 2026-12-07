@@ -18,7 +18,7 @@ EXPECTED_TABLES = {
     "dealers", "customers", "vehicles", "recalls",
     "service_catalog", "vehicle_items", "skip_costs", "part_options",
     "declines", "deferral_contracts", "bookings",
-    "outbox", "sessions", "app_clock",
+    "outbox", "sessions", "app_clock", "alerts_sent",
 }
 
 

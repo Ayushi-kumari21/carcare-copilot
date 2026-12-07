@@ -1,0 +1,53 @@
+"""Urgency alerts: email + SMS by urgency, once per item and level."""
+from app.seed import SARAH_VIN
+
+from tests.test_auth import bearer, login
+
+
+def _alerts(client, token):
+    return [m for m in client.get(f"/api/vehicle/{SARAH_VIN}/outbox", headers=bearer(token)).json()
+            if m["kind"] == "alert"]
+
+
+def test_opening_the_health_card_sends_alerts_by_urgency(client):
+    token = login(client).json()["token"]
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token)).json()
+    sent = {(m["urgency"], m["channel"]) for m in _alerts(client, token)}
+    # brakes: critical safety item -> email + SMS; oil: urgent -> email + SMS; tires: plan soon -> email only
+    assert {("critical", "email"), ("critical", "sms"), ("high", "email"), ("high", "sms"),
+            ("medium", "email")} == sent
+    assert ("medium", "sms") not in sent and not any(u == "low" for u, _ in sent)
+    brake = next(m for m in _alerts(client, token) if m["urgency"] == "critical" and m["channel"] == "email")
+    assert "Front brake pads" in brake["subject"] and "will call you today" in brake["body"]
+    # banner data: the urgent ones, most urgent first
+    assert [a["itemId"] for a in card["alerts"]] == ["brakes", "oil"]
+    assert card["alerts"][0]["tier"] == "Critical" and card["alerts"][0]["channels"] == ["email", "sms"]
+
+
+def test_alerts_are_sent_once(client):
+    token = login(client).json()["token"]
+    for _ in range(3):
+        client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token))
+    assert len(_alerts(client, token)) == 5
+
+
+def test_booked_items_dont_alert_and_leave_the_banner(client):
+    token = login(client).json()["token"]
+    slots = client.get(f"/api/vehicle/{SARAH_VIN}/slots", headers=bearer(token)).json()
+    slot = slots["days"][0]["slots"][0]["id"]
+    r = client.post(f"/api/vehicle/{SARAH_VIN}/bookings", headers=bearer(token),
+                    json={"slot": slot, "items": [{"itemId": "brakes"}]})
+    assert r.status_code == 201
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token)).json()
+    assert not any(m["urgency"] == "critical" for m in _alerts(client, token))
+    assert [a["itemId"] for a in card["alerts"]] == ["oil"]
+
+
+def test_simulate_time_alerts_items_that_became_urgent(client):
+    token = login(client).json()["token"]
+    client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token))
+    before = len(_alerts(client, token))
+    r = client.post("/api/demo/simulate-time", json={"days": 30}).json()
+    assert r["alertsSent"] > 0 and "urgency alert" in r["summary"]
+    tires = [m for m in _alerts(client, token)[: len(_alerts(client, token)) - before] if "tire rotation" in m["body"].lower()]
+    assert {m["channel"] for m in tires} == {"email", "sms"}      # moved from "plan soon" to urgent
