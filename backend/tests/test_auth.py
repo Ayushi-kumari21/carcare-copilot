@@ -66,6 +66,19 @@ def test_five_wrong_codes_lock_the_car(client):
     assert login(client, code="1234").status_code == 429
 
 
+def test_lock_survives_starting_over(client):
+    """Refreshing, looking the VIN up again or Reset Demo must not clear the lock."""
+    for _ in range(5):
+        login(client, code="9999")
+    client.get(f"/api/vehicle/{SARAH_VIN}")
+    res = client.post("/api/auth/send-otp", json={"vin": SARAH_VIN})
+    assert res.status_code == 429                      # no new code while locked
+    assert 0 < int(res.headers["Retry-After"]) <= 300
+    client.post("/api/demo/reset")
+    assert login(client).status_code == 429
+    assert login(client, vin=SARAH_VIN.lower()).status_code == 429
+
+
 def test_lock_ends_after_five_minutes(client):
     auth._wrong_codes[SARAH_VIN] = (0, datetime.now() - timedelta(seconds=1))
     assert login(client).status_code == 200

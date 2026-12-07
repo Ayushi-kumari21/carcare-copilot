@@ -60,13 +60,35 @@ def record_otp_message(db: sqlite3.Connection, customer: sqlite3.Row) -> None:
     notify.deliver(db, cur.lastrowid)
 
 
+def seconds_locked(vin: str) -> int:
+    """Seconds left on this VIN's lockout (0 = not locked)."""
+    _, locked_until = _wrong_codes.get(vin, (0, None))
+    if not locked_until:
+        return 0
+    return max(0, int((locked_until - _now()).total_seconds() + 0.999))
+
+
+def _locked_error(seconds: int, message: str | None = None) -> HTTPException:
+    minutes = max(1, round(seconds / 60))
+    return HTTPException(
+        429, message or f"Too many wrong codes. Try again in about {minutes} minute(s).",
+        headers={"Retry-After": str(seconds)},
+    )
+
+
+def ensure_not_locked(vin: str) -> None:
+    """Refuse while the VIN is locked. The lock lives on the server, so refreshing
+    the page or starting the VIN lookup again does not clear it."""
+    left = seconds_locked(vin)
+    if left:
+        raise _locked_error(left)
+
+
 def check_code(db: sqlite3.Connection, vin: str, code: str) -> str:
     """Verify the code for this VIN and return a new session token."""
     now = _now()
-    wrong, locked_until = _wrong_codes.get(vin, (0, None))
-    if locked_until and now < locked_until:
-        minutes = max(1, round((locked_until - now).total_seconds() / 60))
-        raise HTTPException(429, f"Too many wrong codes. Try again in about {minutes} minute(s).")
+    ensure_not_locked(vin)
+    wrong, _ = _wrong_codes.get(vin, (0, None))
 
     customer = owner_of(db, vin)
     if customer is None:
@@ -76,7 +98,8 @@ def check_code(db: sqlite3.Connection, vin: str, code: str) -> str:
         wrong += 1
         if wrong >= MAX_WRONG_CODES:
             _wrong_codes[vin] = (0, now + LOCKOUT)
-            raise HTTPException(429, "Too many wrong codes. This car is locked for 5 minutes.")
+            raise _locked_error(int(LOCKOUT.total_seconds()),
+                                "Too many wrong codes. This car is locked for 5 minutes.")
         _wrong_codes[vin] = (wrong, None)
         raise HTTPException(401, f"Wrong code. Try {config.DEMO_OTP} for the demo.")
 
