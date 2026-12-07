@@ -52,6 +52,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],   # the app reads it to show the lockout countdown
 )
 
 
@@ -161,6 +162,7 @@ def send_otp(body: SendOtpIn, db=Depends(get_db)):
     customer = auth.owner_of(db, vin)
     if customer is None:
         raise HTTPException(404, "This car isn't set up on CarCare yet. Please create your profile first.")
+    auth.ensure_not_locked(vin)   # no new code while the car is locked
     auth.record_otp_message(db, customer)
     return {"sentTo": mask_email(customer["email"]), "demoCode": config.DEMO_OTP}
 

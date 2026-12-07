@@ -196,10 +196,10 @@ def simulate(db: sqlite3.Connection, days: int) -> dict:
 
 def reset_demo() -> dict:
     """Rebuild the demo database with today's real date."""
-    from app import auth, nhtsa
+    from app import nhtsa
     from app.seed import reset
     reset(config.DATABASE_PATH, date.today())
-    auth._wrong_codes.clear()
+    # The OTP lockout is kept on purpose: Reset Demo must not be a way around it.
     nhtsa._last_failure = None
     return {"today": date.today().isoformat(),
             "message": "Demo reset. Everyone is logged out; log in again with code 1234."}
