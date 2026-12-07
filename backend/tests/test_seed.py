@@ -103,3 +103,10 @@ def test_seed_if_empty_only_seeds_once(tmp_path):
     assert seed_if_empty(path, today=TODAY) is False
     with connect(path) as conn:
         assert one(conn, "SELECT COUNT(*) FROM dealers") == 2
+
+
+def test_no_bookings_on_sundays(db):
+    """Service centers are closed on Sundays, so the demo history shouldn't book any."""
+    from datetime import datetime
+    days = [datetime.fromisoformat(r[0]).weekday() for r in db.execute("SELECT slot_at FROM bookings")]
+    assert days and 6 not in days
