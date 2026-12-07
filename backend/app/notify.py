@@ -86,3 +86,12 @@ def deliver(db: sqlite3.Connection, outbox_id: int) -> str:
 def status() -> dict:
     """What's switched on (for the health check). Never shows passwords."""
     return {"email": email_ready(), "sms": sms_ready()}
+
+
+def really_sends(customer) -> dict:
+    """Which channels really reach this customer (only the demo contact, and only when set up).
+    The app uses it so it never claims a text or email was sent when it only went to the Outbox."""
+    return {
+        "email": email_ready() and _is_demo_contact("email", customer["email"] or ""),
+        "sms": sms_ready() and _is_demo_contact("sms", customer["phone"] or ""),
+    }

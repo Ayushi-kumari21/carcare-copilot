@@ -51,3 +51,16 @@ def test_simulate_time_alerts_items_that_became_urgent(client):
     assert r["alertsSent"] > 0 and "urgency alert" in r["summary"]
     tires = [m for m in _alerts(client, token)[: len(_alerts(client, token)) - before] if "tire rotation" in m["body"].lower()]
     assert {m["channel"] for m in tires} == {"email", "sms"}      # moved from "plan soon" to urgent
+
+
+def test_delivery_says_what_really_goes_out(client, monkeypatch):
+    from app import config
+    token = login(client).json()["token"]
+    card = client.get(f"/api/vehicle/{SARAH_VIN}/health", headers=bearer(token)).json()
+    assert card["delivery"] == {"email": False, "sms": False}     # tests never send anything
+    monkeypatch.setattr(config, "SMTP_USER", "me@gmail.com")
+    monkeypatch.setattr(config, "SMTP_PASSWORD", "pw")
+    from app import notify
+    owner = {"email": "me@example.com", "phone": "+1 555 0100"}
+    monkeypatch.setattr(config, "DEMO_EMAIL", "me@example.com")
+    assert notify.really_sends(owner) == {"email": True, "sms": False}   # Gmail set up, no Twilio

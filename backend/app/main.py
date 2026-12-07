@@ -297,6 +297,8 @@ def vehicle_health(vin: str, session=Depends(auth.require_owner), db=Depends(get
     card = health_card.build(db, session["vin"])
     alerts.send_due(db, session["vin"], card)
     card["alerts"] = alerts.recent(db, session["vin"], card)
+    # Which messages really go out (the rest are only shown in the Outbox), so the app words it honestly.
+    card["delivery"] = notify.really_sends(auth.owner_of(db, session["vin"]))
     return card
 
 

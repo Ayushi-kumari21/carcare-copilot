@@ -97,7 +97,9 @@ Prices on the health card follow the chosen service center, so re-fetch it after
 ```
 Opening the health card also sends any urgency alerts the car is owed (once per item and level):
 critical → email + SMS, high → email + SMS, medium → email, low → none. Booked or put-off items don't alert.
-`alerts` lists the critical/high ones still open, most urgent first, for a banner. Simulate Time checks every car too.
+`alerts` lists the critical/high ones still open, most urgent first, for a banner.
+`delivery: {"email": bool, "sms": bool}` says which messages really reach this owner (only your demo
+contact, and only with Gmail / Twilio set up). Everything else is only shown in the Outbox. Simulate Time checks every car too.
 
 Items come most urgent first. One `ITEM`:
 ```json
