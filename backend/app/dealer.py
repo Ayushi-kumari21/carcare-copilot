@@ -113,6 +113,7 @@ def inbox(db: sqlite3.Connection, store: str, status: str = "all", limit: int = 
             "items": items, "slot": r["slot"], "slotAt": r["slot_at"], "total": r["total_usd"],
             "status": r["status"], "source": r["source"],
             "badge": "Came back after reminder" if r["source"] == "reminder" else None,
+            "pickup": bool(r["pickup"]),
             "serviceCenter": {"id": r["dealer_id"], "name": r["dealer_name"]},
             "createdAt": r["created_at"],
         })

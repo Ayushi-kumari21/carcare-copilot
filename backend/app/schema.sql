@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS bookings (
                  CHECK (status IN ('confirmed', 'completed', 'cancelled')),
     source       TEXT NOT NULL DEFAULT 'app'      -- 'app' or 'reminder' (came back after a deferral)
                  CHECK (source IN ('app', 'reminder')),
+    pickup       INTEGER NOT NULL DEFAULT 0,      -- 1 = free pickup and drop-off at home
     created_at   TEXT NOT NULL
 );
 
@@ -236,5 +237,6 @@ CREATE TABLE IF NOT EXISTS alerts_sent (
     item_id  TEXT NOT NULL,
     level    TEXT NOT NULL CHECK (level IN ('critical', 'high', 'medium')),
     sent_at  TEXT NOT NULL,
+    followed_up INTEGER NOT NULL DEFAULT 0,   -- 1 = the 48-hour follow-up went out
     UNIQUE (vin, item_id, level)
 );

@@ -204,3 +204,29 @@ def test_recalls_gone_after_the_visit(client, h):
     t = client.post("/api/auth/verify-otp", json={"vin": SARAH_VIN, "code": "1234"}).json()["token"]
     card = client.get(f"{URL}/health", headers={"Authorization": f"Bearer {t}"}).json()
     assert card["openRecalls"]["count"] == 0
+
+
+def test_free_pickup(client):
+    from app.seed import SARAH_VIN
+    from tests.test_auth import bearer, login
+    token = login(client).json()["token"]
+    slot = client.get(f"/api/vehicle/{SARAH_VIN}/slots", headers=bearer(token)).json()["days"][0]["slots"][0]["id"]
+    r = client.post(f"/api/vehicle/{SARAH_VIN}/bookings", headers=bearer(token),
+                    json={"slot": slot, "items": [{"itemId": "brakes"}], "pickup": True})
+    assert r.status_code == 201
+    hh, mm = map(int, slot[11:].split(":"))
+    assert r.json()["pickup"]["time"].endswith("AM") or r.json()["pickup"]["time"].endswith("PM")
+    msgs = client.get(f"/api/vehicle/{SARAH_VIN}/outbox", headers=bearer(token)).json()
+    assert any("Free pickup" in m["body"] for m in msgs if m["kind"] == "booking" and m["channel"] == "email")
+    listed = client.get(f"/api/vehicle/{SARAH_VIN}/bookings", headers=bearer(token)).json()
+    assert next(b for b in listed if b["id"] == r.json()["id"])["pickup"] is not None
+
+
+def test_no_pickup_by_default(client):
+    from app.seed import SARAH_VIN
+    from tests.test_auth import bearer, login
+    token = login(client).json()["token"]
+    slot = client.get(f"/api/vehicle/{SARAH_VIN}/slots", headers=bearer(token)).json()["days"][0]["slots"][0]["id"]
+    r = client.post(f"/api/vehicle/{SARAH_VIN}/bookings", headers=bearer(token),
+                    json={"slot": slot, "items": [{"itemId": "oil"}]})
+    assert r.status_code == 201 and r.json()["pickup"] is None
