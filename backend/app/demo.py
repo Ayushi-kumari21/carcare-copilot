@@ -92,6 +92,8 @@ def _background_comebacks(db, new: date) -> int:
         if (c["id"] * 37) % 100 >= COMEBACK_PERCENT:
             continue
         back_on = date.fromisoformat(c["expired_at"][:10]) + timedelta(days=c["id"] % 7 + 1)
+        if back_on.weekday() == 6:                # closed on Sundays: they come on Monday
+            back_on += timedelta(days=1)
         if back_on >= new:
             continue
         num = db.execute("SELECT MAX(CAST(SUBSTR(id, 3) AS INTEGER)) FROM bookings").fetchone()[0] or 1000

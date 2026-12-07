@@ -126,3 +126,14 @@ def test_other_customers_come_back_after_reminders(client):
     from app.seed import reset
     reset(today=date(2026, 12, 2))
     assert simulate(client, 45)["otherCustomersCameBack"] == r["otherCustomersCameBack"]
+
+
+def test_simulated_visits_never_on_sundays(client):
+    """Service centers are closed on Sundays, also for visits made while time is simulated."""
+    from datetime import datetime
+    from app.db import connect
+    for days in (10, 30, 45, 90):
+        client.post("/api/demo/simulate-time", json={"days": days})
+    with connect() as db:
+        days = [datetime.fromisoformat(r[0]).weekday() for r in db.execute("SELECT slot_at FROM bookings")]
+    assert days and 6 not in days
