@@ -20,7 +20,7 @@ export default function BookingActions({ bookingId, slot, onChanged, compact = f
     try {
       const b = (await getBookings(car.vin)).find((x) => x.id === bookingId)
       if (!b) throw new Error('Could not find this booking.')
-      navigate('/book', { state: { itemIds: b.items.map((l) => l.itemId), reschedule: { id: b.id, slot: b.slot } } })
+      navigate('/book', { state: { itemIds: b.items.map((l) => l.itemId), reschedule: { id: b.id, slot: b.slot }, pickup: !!b.pickup } })
     } catch (err) { setError(err.message) }
   }
 

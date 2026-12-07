@@ -47,6 +47,7 @@ export default function Booking() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [extraIds, setExtraIds] = useState([]) // other items the customer chose to add
+  const [pickup, setPickup] = useState(!!state?.pickup) // free pickup and drop-off at home
 
   const loadSlots = useCallback(() => {
     getSlots(car.vin).then((s) => { setSchedule(s); setSlot(null) }).catch((e) => setError(e.message))
@@ -55,7 +56,7 @@ export default function Booking() {
   useEffect(() => { getServiceCenters().then(setCenters) }, [])
   useEffect(() => { loadSlots() }, [loadSlots])
   // "Change time" on the confirmation opens this same page again: start a fresh booking.
-  useEffect(() => { setConfirmed(null); setExtraIds([]); setError(''); setDayIdx(0) }, [visit])
+  useEffect(() => { setConfirmed(null); setExtraIds([]); setError(''); setDayIdx(0); setPickup(!!state?.pickup) }, [visit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data || !schedule || centers.length === 0) return <Spinner />
 
@@ -101,7 +102,7 @@ export default function Booking() {
       if (state?.reschedule) {
         await cancelBooking(car.vin, state.reschedule.id).catch((e) => { if (e.status !== 409) throw e })
       }
-      const booking = await createBooking(car.vin, slot.id, items.map((i) => ({ itemId: i.id, optionId: optionFor(i)?.id })))
+      const booking = await createBooking(car.vin, slot.id, items.map((i) => ({ itemId: i.id, optionId: optionFor(i)?.id })), pickup)
       setConfirmed(booking)
       showToast(state?.reschedule ? `Moved to ${booking.slot}` : `📅 Booked for ${booking.slot}`)
       reload()
@@ -139,6 +140,7 @@ export default function Booking() {
               {minutes > 0 && <div className="small muted">About {fmtMinutes(minutes)}</div>}
             </div>
           </div>
+          {confirmed.pickup && <div className="appt-row"><div className="label">Pickup</div><b>{confirmed.pickup.text}</b><div className="small muted">Free, and we drop it back when it's done.</div></div>}
           <div className="appt-row"><div className="label">Where</div><b>{where.name}</b>{where.address && <div className="small muted">{where.address}{where.phone && ` · ${where.phone}`}</div>}</div>
           <div className="appt-row">
             <div className="label">What</div>
@@ -252,6 +254,10 @@ export default function Booking() {
           <div className="row between"><span className="muted">When</span><b className={slot ? '' : 'muted'}>{slot ? slot.label : 'Pick a time'}</b></div>
           {minutes > 0 && <div className="row between"><span className="muted">Takes about</span><b>{fmtMinutes(minutes)}</b></div>}
         </div>
+        <label className="pickup-toggle">
+          <input type="checkbox" checked={pickup} onChange={(e) => setPickup(e.target.checked)} />
+          <span><b>Free pickup and drop-off</b><span className="small muted"> · we collect your car from home 30 minutes before{slot ? ` (${pickupTime(slot.id)})` : ''} and bring it back</span></span>
+        </label>
         <div className="order-total row between"><span>Estimated total</span><b>{total === 0 ? 'FREE' : money(total)}</b></div>
         {error && <p className="error">{error}</p>}
         <button className="btn full" disabled={!slot || busy || items.length === 0} onClick={confirm}>
@@ -263,6 +269,14 @@ export default function Booking() {
       </div>
     </>
   )
+}
+
+// "2026-12-08T09:00" -> "8:30 AM" (the pickup driver comes 30 minutes before the slot)
+function pickupTime(slotId) {
+  const [h, m] = slotId.slice(11, 16).split(':').map(Number)
+  const t = h * 60 + m - 30
+  const hh = Math.floor(t / 60), mm = t % 60
+  return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`
 }
 
 // "2026-12-08" or "2026-12-08T16:00" -> { weekday: 'Tue', day: 8, month: 'Dec' }
