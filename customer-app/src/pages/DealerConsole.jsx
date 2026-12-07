@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   getDealerStores, getDealerSummary, getDealerBookings, getDealerDeclines, getDealerPromises, getDealerRoiDefaults, fmtDate,
+  getDealerCalls, logDealerCall,
 } from '../api'
 import { useApp } from '../AppState'
 import { Card, Spinner, money } from '../components/ui'
@@ -29,11 +30,11 @@ export default function DealerConsole() {
 
   const load = useCallback(async () => {
     try {
-      const [summary, bookings, declines, promises, upcoming] = await Promise.all([
+      const [summary, bookings, declines, promises, upcoming, calls] = await Promise.all([
         getDealerSummary(store), getDealerBookings(store, status), getDealerDeclines(store), getDealerPromises(store),
-        getDealerBookings(store, 'confirmed'),
+        getDealerBookings(store, 'confirmed'), getDealerCalls(store),
       ])
-      setData({ summary, bookings, declines, promises, upcoming }); setUpdatedAt(new Date()); setError('')
+      setData({ summary, bookings, declines, promises, upcoming, calls }); setUpdatedAt(new Date()); setError('')
     } catch (e) { setError(e.message) }
   }, [store, status])
 
@@ -46,7 +47,7 @@ export default function DealerConsole() {
 
   if (error && !data) return <p className="error">{error}</p>
   if (!data) return <Spinner text="Loading the dealer console…" />
-  const { summary: s, bookings, declines, promises, upcoming } = data
+  const { summary: s, bookings, declines, promises, upcoming, calls } = data
 
   return (
     <div className="dealer">
@@ -65,6 +66,8 @@ export default function DealerConsole() {
         </div>
       </div>
       {error && <p className="error small">{error}</p>}
+
+      <CallToday calls={calls} onLogged={load} />
 
       {/* Headline numbers, each with a small chart */}
       <div className="kpis">
@@ -358,6 +361,48 @@ function Roi({ store }) {
           </div>
           <div className="small muted roi-month">About {money(Math.round(annual / 12))} a month.</div>
         </div>
+      </div>
+    </Card>
+  )
+}
+
+// Call today: owners with a critical safety alert that isn't booked yet. The advisor phones them and logs how it went.
+const CALL_BUTTONS = [['booked', 'Book it now'], ['call_back', 'Call back'], ['no_answer', 'No answer'], ['declined', 'Not now']]
+
+function CallToday({ calls, onLogged }) {
+  const { showToast } = useApp()
+  const [busy, setBusy] = useState(null)
+  if (!calls?.length) return null
+  async function log(id, outcome) {
+    setBusy(id)
+    try {
+      const r = await logDealerCall(id, outcome)
+      if (r.booking) showToast(`Booked ${r.booking.slot} with free pickup. Confirmation sent to the customer's Outbox.`)
+      await onLogged()
+    } catch (e) { showToast(e.message) } finally { setBusy(null) }
+  }
+  return (
+    <Card className="call-today">
+      <div className="row between wrap">
+        <h2>📞 Call today <span className="call-count">{calls.length}</span></h2>
+        <span className="small muted">Critical safety alerts that aren't booked yet. The customer was told you'd call. "Book it now" takes the first free time, with free pickup.</span>
+      </div>
+      <div className="call-list">
+        {calls.map((c) => (
+          <div key={c.alertId} className="call-row">
+            <div className="call-who">
+              <b>{c.customer}</b> <a className="small" href={`tel:${c.phone}`}>{c.phone}</a>
+              <div className="small">{c.item} · {c.car}</div>
+              <div className="small muted">{c.dueText}{c.lastOutcomeLabel ? ` · Last call: ${c.lastOutcomeLabel}` : ''}</div>
+            </div>
+            <div className="call-btns">
+              {CALL_BUTTONS.map(([o, label]) => (
+                <button key={o} className={'btn small-btn ' + (o === 'booked' ? '' : 'ghost')} disabled={busy === c.alertId}
+                  onClick={() => log(c.alertId, o)}>{label}</button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </Card>
   )

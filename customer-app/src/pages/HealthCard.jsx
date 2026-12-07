@@ -41,7 +41,8 @@ export default function HealthCard() {
           {data.alerts.map((a) => (
             <div key={a.itemId} className={'alert-banner ' + a.level} role="button" onClick={() => navigate(`/item/${a.itemId}`)}>
               <span className="alert-tag">{a.level === 'critical' ? 'Urgent' : 'Due soon'}</span>
-              <span><b>{a.name}:</b> {a.dueText.charAt(0).toLowerCase() + a.dueText.slice(1)}</span>
+              <span><b>{a.name}:</b> {a.dueText.charAt(0).toLowerCase() + a.dueText.slice(1)}
+                {a.advisorCall && <span className="alert-call muted">📞 {a.advisorCall.text}</span>}</span>
               <span className="small muted alert-sent">{sentLabel(a.channels, data.delivery)}</span>
             </div>
           ))}
