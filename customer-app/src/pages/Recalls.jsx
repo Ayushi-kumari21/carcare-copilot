@@ -1,0 +1,75 @@
+// Open safety recalls for this car (private). Each recall: what's wrong, the fix, campaign number.
+// "Book free recall repair" goes to Book service with the recall line already selected.
+import { useNavigate } from 'react-router-dom'
+import { useHealth } from '../useHealth'
+import { Card, Spinner } from '../components/ui'
+
+export default function Recalls() {
+  const navigate = useNavigate()
+  const { data, error } = useHealth()
+
+  if (error) return <p className="error">{error}</p>
+  if (!data) return <Spinner />
+  const r = data.openRecalls || {}
+  // Older backends only send headlines; then we list those and can't book yet.
+  const list = r.items?.length ? r.items : (r.headlines || []).map((h) => ({ headline: h }))
+  const canBook = r.items?.length > 0 && !r.status
+
+  return (
+    <div className="narrow wide-ask">
+      <button className="link back" onClick={() => navigate('/health')}>← My car</button>
+      <h1>⚠️ Safety recalls</h1>
+      {list.length === 0 && <Card className="center muted">No open recalls for this car. 🎉</Card>}
+      {list.length > 0 && (
+        <>
+          <p className="muted">
+            The manufacturer found {list.length === 1 ? 'a problem' : `${list.length} problems`} with cars like yours.
+            The repairs are <b>free</b> at any Honda dealer, and we can do them all in one visit.
+          </p>
+
+          {r.status?.type === 'booked' && (
+            <Card className="deferred-note"><b>📅 Booked for {r.status.slot}</b><div className="small muted">Ref {r.status.bookingId}</div></Card>
+          )}
+          {canBook && (
+            <Card className="cta recall-cta">
+              <div>
+                <div><b>Fix all {list.length} for free</b></div>
+                <div className="small cta-sub">One visit, about {fmtHours(r.minutes || 60)}</div>
+              </div>
+              <button className="btn" onClick={() => navigate('/book', { state: { itemIds: [r.itemId || 'recall'] } })}>
+                Book free recall repair
+              </button>
+            </Card>
+          )}
+
+          {list.map((x, i) => (
+            <Card key={x.campaign || i} className="recall-item">
+              {x.component && <div className="label">{niceComponent(x.component)}</div>}
+              <b>{x.headline}</b>
+              {(x.summary || x.remedy) && (
+                <details>
+                  <summary className="small">What's wrong and the fix</summary>
+                  {x.summary && <p className="small"><b>What's wrong:</b> {x.summary}</p>}
+                  {x.remedy && <p className="small"><b>The fix:</b> {x.remedy}</p>}
+                </details>
+              )}
+              {x.campaign && <div className="small muted">Recall #{x.campaign}</div>}
+            </Card>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
+
+// "ELECTRICAL SYSTEM:BODY CONTROL MODULE" -> "Electrical system: body control module"
+function niceComponent(c) {
+  const t = c.toLowerCase().replace(/:/g, ': ').replace(/\s+/g, ' ').trim()
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+function fmtHours(n) {
+  if (n < 60) return `${n} min`
+  const h = Math.floor(n / 60), m = n % 60
+  return m ? `${h} hr ${m} min` : `${h} hr`
+}

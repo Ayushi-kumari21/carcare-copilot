@@ -2,13 +2,14 @@
 // Hidden until the car is unlocked, and folded into a small "Demo" button in the corner.
 // Used to show the story: defer tires -> still safe -> time passes -> reminder -> book.
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { getDemoClock, simulateTime, resetDemo } from '../api'
 import { useApp } from '../AppState'
 
 export default function DemoBar() {
-  const { car, verified, reset, refreshAll, dataVersion } = useApp()
+  const { car, verified, reset, refreshAll, dataVersion, showToast } = useApp()
   const navigate = useNavigate()
+  const onDealer = useLocation().pathname.startsWith('/dealer')
   const [clock, setClock] = useState(null)
   const [days, setDays] = useState(45)
   const [result, setResult] = useState(null)
@@ -24,8 +25,9 @@ export default function DemoBar() {
       const res = await simulateTime(n)
       // Only show what happened to this customer's car.
       const mine = (list) => list.filter((x) => !car || x.vin === car.vin)
-      setResult({ days: n, expired: mine(res.expired), stillSafe: mine(res.stillSafe) })
+      setResult({ days: n, expired: mine(res.expired), stillSafe: mine(res.stillSafe), summary: onDealer ? res.summary : null })
       refreshAll()
+      showToast(`⏩ Moved ${n} days ahead`)
     } catch (e) { setResult({ error: e.message }) }
     setBusy(false)
   }
@@ -37,11 +39,13 @@ export default function DemoBar() {
     setResult(null)
     setOpen(false)
     refreshAll()
-    navigate('/')
+    showToast('🔄 Demo reset. Log in again with code 1234.')
+    if (!onDealer) navigate('/')
     setBusy(false)
   }
 
-  if (!verified) return null
+  // Shown once a customer is unlocked, and always on the dealer console.
+  if (!verified && !onDealer) return null
 
   if (!open) {
     return (
@@ -72,9 +76,10 @@ export default function DemoBar() {
           {!result.error && (
             <>
               <b>{result.days} days later:</b>{' '}
-              {result.expired.length === 0 && result.stillSafe.length === 0 && 'Nothing on hold for this car.'}
-              {result.stillSafe.map((s) => <span key={s.contractId}>✅ {s.text} </span>)}
-              {result.expired.length > 0 && <span>⏰ {result.expired.length === 1 ? 'A hold has' : `${result.expired.length} holds have`} ended. Reminder sent (see Outbox). </span>}
+              {result.summary && <span>{result.summary} </span>}
+              {!result.summary && result.expired.length === 0 && result.stillSafe.length === 0 && 'Nothing on hold for this car.'}
+              {!result.summary && result.stillSafe.map((s) => <span key={s.contractId}>✅ {s.text} </span>)}
+              {!result.summary && result.expired.length > 0 && <span>⏰ {result.expired.length === 1 ? 'A hold has' : `${result.expired.length} holds have`} ended. Reminder sent (see Outbox). </span>}
             </>
           )}
           <button className="link small" onClick={() => setResult(null)}>Dismiss</button>

@@ -6,7 +6,7 @@ import { useApp } from '../AppState'
 import { Card } from '../components/ui'
 
 export default function UnlockScreen() {
-  const { car, unlock } = useApp()
+  const { car, unlock, showToast } = useApp()
   const navigate = useNavigate()
   const [sentTo, setSentTo] = useState(null)      // masked email once a code is sent
   const [demoCode, setDemoCode] = useState('1234')
@@ -34,6 +34,7 @@ export default function UnlockScreen() {
     try {
       const { token } = await verifyOtp(car.vin, code)
       unlock(token)
+      showToast('✅ Verified. Welcome back!')
       navigate('/health')
     } catch (err) {
       setError(err.status === 429 ? 'Too many wrong tries. Please wait 5 minutes.' : err.message)
