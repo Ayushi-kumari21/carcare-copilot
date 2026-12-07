@@ -19,6 +19,9 @@ DEMO_OTP = os.getenv("DEMO_OTP", "1234")
 # Without a key, Ask Copilot uses simple rules and photo reading is off.
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")
+# Free alternative: a Google Gemini key from aistudio.google.com. Used only when there is no Claude key.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip()
 
 # Real email and SMS (optional). Messages always go to the on-screen outbox; with these set,
 # messages to YOUR demo email/phone (DEMO_EMAIL / DEMO_PHONE) are also really sent.

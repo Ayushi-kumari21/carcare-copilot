@@ -67,6 +67,7 @@ Copy `backend/.env.example` to `backend/.env`. The file is ignored by git, so ke
   If port 465 is blocked on your network, set `SMTP_PORT=587`. Restart the backend and press **Reset demo** after changing these.
 - **Claude:** with `ANTHROPIC_API_KEY`, Techy and warning-light photo reading use Claude, and every number Claude writes is
   checked against the car's record. Without a key, Techy answers from built-in rules and the sample warning lights still work.
+- **Gemini (free):** no Claude key? Set `GEMINI_API_KEY` (free from aistudio.google.com) and Gemini does the same job, with the same checks.
 
 ## How it's built
 
