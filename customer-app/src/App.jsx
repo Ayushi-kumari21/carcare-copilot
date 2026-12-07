@@ -42,7 +42,8 @@ function TopBar() {
   const { car, verified } = useApp()
   const { pathname } = useLocation()
   const signOut = useSignOut()
-  const [, section, title] = PAGE_TITLES.find(([p]) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))
+  // Unknown address (it redirects home): fall back to the first title instead of crashing.
+  const [, section, title] = PAGE_TITLES.find(([p]) => (p === '/' ? pathname === '/' : pathname.startsWith(p))) || PAGE_TITLES[0]
   const onDealer = pathname.startsWith('/dealer')
   return (
     <div className="topbar">

@@ -1,5 +1,5 @@
 // "Change time" and "Cancel booking" for an upcoming booking.
-// Change time: Book service opens with the same items; the old booking is cancelled when the new one is confirmed.
+// Change time: Book service opens with the same items; the server moves the booking when the new time is confirmed.
 // Cancel asks once inline (no browser pop-up), then calls the backend, which also records a "cancelled" message.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'

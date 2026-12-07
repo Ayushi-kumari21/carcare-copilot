@@ -2,7 +2,7 @@
 // The backend prices the job and sends the confirmation text + email (see Outbox).
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { getServiceCenters, getSlots, createBooking, updateServiceCenter, cancelBooking } from '../api'
+import { getServiceCenters, getSlots, createBooking, updateServiceCenter } from '../api'
 import BookingActions from '../components/BookingActions'
 import { bookingSentence } from '../delivery'
 import { useApp } from '../AppState'
@@ -98,11 +98,10 @@ export default function Booking() {
   async function confirm() {
     setBusy(true); setError('')
     try {
-      // Changing the time: free the old booking first (an item can only be booked once).
-      if (state?.reschedule) {
-        await cancelBooking(car.vin, state.reschedule.id).catch((e) => { if (e.status !== 409) throw e })
-      }
-      const booking = await createBooking(car.vin, slot.id, items.map((i) => ({ itemId: i.id, optionId: optionFor(i)?.id })), pickup)
+      // Changing the time: the server books the new time and cancels the old one together,
+      // so if the new time fails the old booking is kept.
+      const booking = await createBooking(car.vin, slot.id, items.map((i) => ({ itemId: i.id, optionId: optionFor(i)?.id })),
+        pickup, state?.reschedule?.id)
       setConfirmed(booking)
       showToast(state?.reschedule ? `Moved to ${booking.slot}` : `📅 Booked for ${booking.slot}`)
       reload()

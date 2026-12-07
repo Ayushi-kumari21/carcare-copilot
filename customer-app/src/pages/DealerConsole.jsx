@@ -260,7 +260,8 @@ function BookingsKpi({ s, upcoming }) {
   const start = new Date(s.today + 'T00:00')
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start); d.setDate(d.getDate() + i)
-    const key = d.toISOString().slice(0, 10)
+    // Local date, not toISOString(): that converts to UTC and shifts days in India (UTC+5:30).
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     const list = upcoming.filter((b) => b.slotAt?.slice(0, 10) === key)
     return { key, label: d.toLocaleDateString([], { weekday: 'narrow' }), full: d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }),
       count: list.length, value: list.reduce((t, b) => t + b.total, 0) }
