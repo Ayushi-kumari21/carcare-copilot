@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getServiceCenters, getSlots, createBooking, updateServiceCenter, cancelBooking } from '../api'
 import BookingActions from '../components/BookingActions'
+import { bookingSentence } from '../delivery'
 import { useApp } from '../AppState'
 import { useHealth } from '../useHealth'
 import { Card, Spinner, Icon, money } from '../components/ui'
@@ -124,7 +125,7 @@ export default function Booking() {
             <svg viewBox="0 0 24 24" width="38" height="38"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
           <h1>You're booked!</h1>
-          <p className="muted">We sent a text and an email with the details.</p>
+          <p className="muted">{bookingSentence(data.delivery)}</p>
         </div>
         <Card className="appt-card">
           <div className="appt-when">

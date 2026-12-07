@@ -1,6 +1,6 @@
 // "Change time" and "Cancel booking" for an upcoming booking.
 // Change time: Book service opens with the same items; the old booking is cancelled when the new one is confirmed.
-// Cancel asks once inline (no browser pop-up), then calls the backend, which also sends a "cancelled" message.
+// Cancel asks once inline (no browser pop-up), then calls the backend, which also records a "cancelled" message.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../AppState'
@@ -29,7 +29,7 @@ export default function BookingActions({ bookingId, slot, onChanged, compact = f
     setBusy(true); setError('')
     try {
       await cancelBooking(car.vin, bookingId)
-      showToast('Booking cancelled. We sent you a confirmation.')
+      showToast('Booking cancelled. The confirmation is in your Outbox.')
       setAsking(false)
       refreshAll()
       onChanged?.()
