@@ -9,6 +9,38 @@ what can safely wait and until when, and what waiting will cost. When the "safe 
 date comes, it reminds them. The dealer sees why people said no, how many came back, and
 how much revenue honest advice recovers.
 
+## Try it live
+
+- **Customer app:** https://carcare-copilot.vercel.app
+- **Dealer console:** https://carcare-copilot.vercel.app/dealer
+
+Demo login: click **Use a demo VIN**, then **Unlock my car**, and enter the code **1234**.
+
+The backend runs on a free server that sleeps when nobody uses it, so the first load can take up to a minute.
+Demo data resets automatically now and then.
+
+## How to use it
+
+Open the customer app and the dealer console in two browser tabs (or two windows side by side).
+
+**Customer app (the car owner, Sarah)**
+1. Click **Use a demo VIN**, then **Unlock my car**, and enter **1234**.
+2. The health card shows what is due. Open **Front brake pads**: it is a safety item, so it is locked and "Not now" is not offered.
+3. Open **Engine oil & filter**, move the slider to see what waiting costs, then tap **Not now**, pick a reason and get a "safe until" promise.
+4. Open **Recalls** to see open safety recalls and book the free repair, or tap **Book now** to book what is due.
+5. Tap the chat bubble (bottom right) and ask **Techy**, for example "Can I wait on my brakes?"
+6. **Warning light** explains a dashboard light, and **Outbox** shows every email and text the app sent.
+
+**Dealer console (the service director)**
+1. Pick a store at the top (Apex Honda, Prime Honda or All Regional Stores).
+2. **Call today** lists urgent safety items that are not booked yet. The **booking inbox** shows the booking Sarah just made.
+3. See recovered and still recoverable revenue, the **advice honesty score**, promises to follow up, and why customers said "not now".
+4. Move the **ROI calculator** sliders to estimate yearly added revenue for any dealership.
+
+**Demo controls** (the Demo button, bottom left)
+- **Simulate time** jumps ahead: promises expire, reminders are sent, and the dealer numbers update.
+- **Reset demo** puts everything back to the start.
+
 ## What it does
 
 **For the car owner**
@@ -36,7 +68,7 @@ how much revenue honest advice recovers.
 **For the demo**
 - **Simulate time** jumps ahead, expires promises, sends reminders and updates the dealer numbers. **Reset demo** starts fresh.
 
-## Run it
+## Run it on your computer
 
 You need Python 3.10+ and Node.js 20+. Use two terminals.
 
@@ -56,8 +88,8 @@ npm install
 npm run dev
 ```
 
-Open https://carcare-copilot.vercel.app/, click **Use a demo VIN**, then **Unlock my car**, and enter the demo code **1234**.
-The dealer console is at https://carcare-copilot.vercel.app/dealer.
+Open http://localhost:5173, click **Use a demo VIN**, then **Unlock my car**, and enter the demo code **1234**.
+The dealer console is at http://localhost:5173/dealer.
 
 ### Optional settings
 
@@ -73,8 +105,9 @@ Copy `backend/.env.example` to `backend/.env`. The file is ignored by git, so ke
 
 | Part | Tech |
 |---|---|
-| Backend | Python, FastAPI, SQLite, NHTSA vPIC and Recalls APIs, Gmail SMTP, Claude (optional) |
+| Backend | Python, FastAPI, SQLite, NHTSA vPIC and Recalls APIs, Gmail SMTP, Claude or Gemini (optional) |
 | App | React, Vite (customer app and dealer console) |
+| Hosting | Vercel (app), Render (backend) |
 | Tests | pytest (backend), including a test that runs the whole demo story |
 
 All prices and service history are sample data for the prototype. In production they would come
