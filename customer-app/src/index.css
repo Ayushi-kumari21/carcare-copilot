@@ -1016,3 +1016,17 @@ button.pstep:hover { transform: translateY(-1px); }
   padding: .55rem .7rem; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; }
 .call-btns { display: flex; gap: .35rem; flex-wrap: wrap; }
 .alert-call { display: block; font-size: .8rem; margin-top: .1rem; }
+
+/* Review fixes: calm "no extra cost" box, mileage typo check, phone overlaps */
+.skip-box.calm { background: var(--green-bg); }
+.big.green { color: var(--green); }
+.warn-jump { background: var(--orange-bg); border-radius: 8px; padding: .5rem .6rem; display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
+@media (max-width: 959px) {
+  /* room to scroll past the floating Demo and Techy buttons */
+  .container { padding-bottom: 6rem; }
+  /* toasts at the top on phones, so they never cover a button in a pop-up */
+  .toast { top: 4.5rem; bottom: auto; }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -12px); } }
+  /* Demo button: small and out of the way, above the bottom edge */
+  .demo-fab { left: .6rem; bottom: .6rem; padding: .35rem .6rem; font-size: .72rem; opacity: .7; }
+}

@@ -74,7 +74,7 @@ export default function Booking() {
   // The option picked on the item page applies to that item; everything else uses best quality.
   // Default is the first (best-quality) option.
   const optionFor = (i) => {
-    const picked = baseIds.length === 1 && i.id === baseIds[0] && state?.optionId
+    const picked = state?.options?.[i.id] || (baseIds.length === 1 && i.id === baseIds[0] && state?.optionId)
     return i.options?.find((o) => o.id === picked) || i.options?.[0] || null
   }
   const priceOf = (i) => optionFor(i)?.price ?? i.costNow

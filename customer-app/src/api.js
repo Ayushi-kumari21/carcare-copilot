@@ -32,10 +32,11 @@ async function http(path, options = {}) {
   }
   if (!res.ok) {
     // Backend errors look like {"detail": "..."}; show that text to the user.
-    let message = res.statusText
+    let message = res.statusText || 'Something went wrong. Please try again.'
     try {
       const body = await res.json()
       if (typeof body.detail === 'string') message = body.detail
+      else if (Array.isArray(body.detail) && body.detail[0]?.msg) message = friendly(body.detail[0])
     } catch { /* not JSON */ }
     // Token gone (e.g. after Reset Demo): log out and start again from the VIN screen.
     if (res.status === 401 && getToken() && !path.startsWith('/api/auth/')) {
@@ -50,6 +51,13 @@ async function http(path, options = {}) {
     throw err
   }
   return res.json()
+}
+
+// FastAPI's field errors ("Input should be less than or equal to 500000") in plain words.
+function friendly(d) {
+  const field = d.loc?.[d.loc.length - 1]
+  if (field === 'odometer') return 'Enter your mileage as a whole number up to 500,000.'
+  return d.msg.replace(/^Value error, /, '')
 }
 
 // ---------- Public ----------

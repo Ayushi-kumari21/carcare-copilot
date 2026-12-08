@@ -23,6 +23,8 @@ export default function HealthCard() {
   // Only what's actually due (critical + high), not already put off or booked. Honest total.
   const toFix = data.items.filter((i) => ['critical', 'high'].includes(i.urgency) && i.costNow > 0 && !i.status)
   const totalNow = toFix.reduce((s, i) => s + i.costNow, 0)
+  // Cheapest safe option for each item: show the honest range, not only the top price.
+  const totalLow = toFix.reduce((s, i) => s + Math.min(i.costNow, ...(i.options || []).map((o) => o.price)), 0)
   // Ring: share of items not urgent (or already booked / on hold), coloured by the worst open item.
   const open = data.items.filter((i) => !i.status)
   const total = data.items.length
@@ -52,7 +54,7 @@ export default function HealthCard() {
       {toFix.length > 0 && (
         <Card className="cta hd-cta">
           <div>
-            <div>Book what's due: <b>{money(totalNow)}</b></div>
+            <div>Book what's due: <b>{totalLow < totalNow ? `${money(totalLow)}–${money(totalNow).slice(1)}` : money(totalNow)}</b></div>
             <div className="small cta-sub">{toFix.map((i) => i.name).join(' + ')}</div>
           </div>
           <button className="btn" onClick={() => navigate('/book', { state: { itemIds: toFix.map((i) => i.id) } })}>
@@ -122,7 +124,7 @@ export default function HealthCard() {
               <div className="muted small">{item.dueText || item.finding}</div>
               {item.source?.label && <div className="source-label">{item.source.label}</div>}
               <div className="row between">
-                <UrgencyBadge level={item.urgency} />
+                <UrgencyBadge level={item.urgency} overdue={/^overdue/i.test(item.dueText || '')} />
                 {status?.type === 'booked' && <b className="small with-ic"><Icon name="calendar" size={14} /> Booked for {status.slot}</b>}
                 {status?.type === 'deferred' && <b className="small with-ic"><Icon name="pause" size={14} /> Deferred until {fmtDate(status.untilDate)}</b>}
                 {!status && (item.costNow > 0
