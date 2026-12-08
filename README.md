@@ -56,8 +56,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173, click **Use a demo VIN**, then **Unlock my car**, and enter the demo code **1234**.
-The dealer console is at http://localhost:5173/dealer.
+Open https://carcare-copilot.vercel.app/, click **Use a demo VIN**, then **Unlock my car**, and enter the demo code **1234**.
+The dealer console is at https://carcare-copilot.vercel.app/dealer.
 
 ### Optional settings
 
