@@ -72,7 +72,7 @@ Errors: `409` the car already has an owner, `422` bad email or unknown service c
 ```
 
 ### `PUT /api/vehicle/{vin}/odometer`
-Body `{"odometer": 49000}`. `422` if a real reading would go down.
+Body `{"odometer": 49000}`. `422` if a real reading would go down. The owner can fix a typo in their own last entry, down to the reading before it (until time moves on).
 
 ### `PUT /api/vehicle/{vin}/service-center`
 Body `{"dealerId": "prime"}` → `{"serviceCenter": {"id": "prime", "name": "Prime Honda"}}`.
@@ -348,9 +348,9 @@ Starting values for the ROI sliders.
 ```json
 {"store": {…},
  "defaults": {"monthlyRepairOrders": 1200, "declineRatePercent": 38,
-              "averageRepairValue": 210, "recoveryRatePercent": 67},
+              "averageRepairValue": 210, "recoveryRatePercent": 38},
  "formula": "monthlyRepairOrders x 12 x declineRate x averageRepairValue x recoveryRate",
- "exampleAnnualAddedRevenue": 769910,
+ "exampleAnnualAddedRevenue": 436666,
  "sources": {"monthlyRepairOrders": "assumption (typical mid-size dealer)", …}}
 ```
 

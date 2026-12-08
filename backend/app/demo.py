@@ -119,7 +119,7 @@ def simulate(db: sqlite3.Connection, days: int) -> dict:
     # 1. Calendar and odometers.
     db.execute("UPDATE app_clock SET today = ?, updated_at = ? WHERE id = 1",
                (new.isoformat(), datetime.now().isoformat(timespec="seconds")))
-    db.execute("UPDATE vehicles SET odometer_mi = odometer_mi + CAST(ROUND(? * COALESCE(miles_per_day, 0)) AS INTEGER)",
+    db.execute("UPDATE vehicles SET odometer_before = NULL, odometer_mi = odometer_mi + CAST(ROUND(? * COALESCE(miles_per_day, 0)) AS INTEGER)",
                (days,))
 
     # 2. Finished bookings (before promises, so a booking on the last safe day still counts).

@@ -246,14 +246,18 @@ def owner_profile(vin: str, session=Depends(auth.require_owner), db=Depends(get_
 @app.put("/api/vehicle/{vin}/odometer", tags=["private"])
 def update_odometer(vin: str, body: OdometerIn, session=Depends(auth.require_owner), db=Depends(get_db)):
     """The owner enters their current mileage (from the dashboard)."""
-    car = db.execute("SELECT odometer_mi, odometer_estimated FROM vehicles WHERE vin = ?",
+    car = db.execute("SELECT odometer_mi, odometer_estimated, odometer_before FROM vehicles WHERE vin = ?",
                      (session["vin"],)).fetchone()
     was_estimated = bool(car["odometer_estimated"])
-    # Real odometers never go backwards. A guessed one can be corrected either way.
-    if not was_estimated and body.odometer < car["odometer_mi"]:
-        raise HTTPException(422, f"Mileage can't go down. Your last reading was {car['odometer_mi']:,} mi.")
-    db.execute("UPDATE vehicles SET odometer_mi = ?, odometer_estimated = 0 WHERE vin = ?",
-               (body.odometer, session["vin"]))
+    # Real odometers never go backwards. A guessed one can be corrected either way, and the owner can
+    # fix a typo in their own last entry (down to the reading before it).
+    floor = car["odometer_before"] if car["odometer_before"] is not None else car["odometer_mi"]
+    if not was_estimated and body.odometer < floor:
+        raise HTTPException(422, f"Mileage can't go down. Your last reading was {floor:,} mi.")
+    correcting = car["odometer_before"] is not None and body.odometer < car["odometer_mi"]
+    before = car["odometer_before"] if correcting else (None if was_estimated else car["odometer_mi"])
+    db.execute("UPDATE vehicles SET odometer_mi = ?, odometer_estimated = 0, odometer_before = ? WHERE vin = ?",
+               (body.odometer, before, session["vin"]))
     if was_estimated:
         # Service items were guessed from the old estimate: redo them with the real mileage.
         db.execute("DELETE FROM vehicle_items WHERE vin = ?", (session["vin"],))
