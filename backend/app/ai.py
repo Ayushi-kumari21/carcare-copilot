@@ -89,7 +89,9 @@ def _gemini_json(content, schema: dict, system: str | None, max_tokens: int) -> 
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseJsonSchema": schema,
-            "maxOutputTokens": max_tokens,
+            # Newer Gemini models "think" first, and that counts against this limit,
+            # so leave plenty of room or the JSON answer gets cut off (MAX_TOKENS).
+            "maxOutputTokens": max(max_tokens, 8192),
         },
     }
     if system:

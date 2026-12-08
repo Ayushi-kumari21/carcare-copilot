@@ -8,12 +8,15 @@ Grounding rules:
 - Without a Claude API key (or if Claude is unreachable) the same rules answer directly.
 """
 import json
+import logging
 import re
 import sqlite3
 from datetime import date
 
 from app import ai, bookings, deferrals, health_card, nhtsa
 from app.deferrals import nice_date
+
+log = logging.getLogger("uvicorn.error")
 
 ALWAYS_OK_NUMBERS = {"0", "1", "2", "3"}       # "one or two", "3 options" style counting
 MAX_QUESTION = 500
@@ -162,7 +165,8 @@ def ask(db: sqlite3.Connection, vin: str, question: str) -> dict:
             else:
                 answer, ids, out = data["answer"], data["source_ids"], data["out_of_scope"]
                 mode = ai.provider() or "claude"
-        except (ai.AiError, ValueError, KeyError):
+        except (ai.AiError, ValueError, KeyError) as e:
+            log.warning("Techy AI (%s) failed: %s", ai.provider(), e)
             note = "The AI isn't reachable right now, so this answer comes straight from your car's record."
     if answer is None:
         answer, ids, out = rules_answer(question, facts, card)
