@@ -1,7 +1,7 @@
 # CarCare Copilot
 
 **Honest car-care advice that brings customers back to the dealer.**
-A prototype for TekQubit 2026 by Team Synergy.
+A prototype for Tek-Qubit: Women of Impact 2026 by Team Synergy.
 
 Most service advisors push every repair at once. Customers feel upsold, say "not now"
 and never come back. CarCare Copilot tells the owner the truth: what is unsafe to skip,
@@ -17,7 +17,8 @@ how much revenue honest advice recovers.
 Demo login: click **Use a demo VIN**, then **Unlock my car**, and enter the code **1234**.
 
 The backend runs on a free server that sleeps when nobody uses it, so the first load can take up to a minute.
-Demo data resets automatically now and then.
+Demo data resets automatically now and then. Messages show in the in-app Outbox; real email is sent when you
+run the app on your own computer (see Optional settings below).
 
 ## How to use it
 
@@ -29,7 +30,7 @@ Open the customer app and the dealer console in two browser tabs (or two windows
 3. Open **Engine oil & filter**, move the slider to see what waiting costs, then tap **Not now**, pick a reason and get a "safe until" promise.
 4. Open **Recalls** to see open safety recalls and book the free repair, or tap **Book now** to book what is due.
 5. Tap the chat bubble (bottom right) and ask **Techy**, for example "Can I wait on my brakes?"
-6. **Warning light** explains a dashboard light, and **Outbox** shows every email and text the app sent.
+6. **Warning light** explains a dashboard light, and **Outbox** shows every email and text message the app created.
 
 **Dealer console (the service director)**
 1. Pick a store at the top (Apex Honda, Prime Honda or All Regional Stores).
