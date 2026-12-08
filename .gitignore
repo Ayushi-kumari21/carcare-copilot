@@ -1,6 +1,6 @@
 # Covers the whole repo (backend, customer app, dealer console).
 
-# secrets: never commit these (the .env.example files are fine)
+# environment files (keys stay local; .env.example is the template)
 .env
 .env.*
 !.env.example
@@ -30,5 +30,5 @@ dist-ssr/
 .DS_Store
 Thumbs.db
 
-# an extra copy of the repo cloned inside itself by mistake
+# local working copies
 /carcare-copilot/
