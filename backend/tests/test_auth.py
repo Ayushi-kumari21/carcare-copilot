@@ -230,6 +230,19 @@ def test_real_mileage_cannot_go_down(client):
     assert ok.status_code == 200
 
 
+def test_owner_can_fix_a_mileage_typo(client):
+    """482300 instead of 48230: the owner can correct it, but not below the reading before it."""
+    h = bearer(login(client).json()["token"])
+    put = lambda n: client.put(f"/api/vehicle/{SARAH_VIN}/odometer", json={"odometer": n}, headers=h)
+    assert put(482300).status_code == 200
+    assert put(48400).status_code == 200                 # fixed
+    assert put(48300).status_code == 200                 # fixed again, still above the old 48,230
+    res = put(48000)
+    assert res.status_code == 422 and "48,230" in res.json()["detail"]
+    client.post("/api/demo/simulate-time", json={"days": 10})   # time moves on: no more going back
+    assert put(48300).status_code == 422
+
+
 def test_updating_mileage_needs_the_owner(client):
     res = client.put(f"/api/vehicle/{SARAH_VIN}/odometer", json={"odometer": 50000})
     assert res.status_code == 401

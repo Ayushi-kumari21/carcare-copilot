@@ -96,7 +96,7 @@ def test_promises_soonest_first(client):
 def test_roi_defaults(client):
     r = get(client, "roi-defaults")
     d = r["defaults"]
-    assert d["recoveryRatePercent"] == 67 and d["monthlyRepairOrders"] == 1200
+    assert d["recoveryRatePercent"] == 38 and d["monthlyRepairOrders"] == 1200   # 23 of 60 declines won back
     assert 0 < d["declineRatePercent"] < 100 and d["averageRepairValue"] > 0
     assert r["exampleAnnualAddedRevenue"] == round(1200 * 12 * d["declineRatePercent"] / 100
-                                                   * d["averageRepairValue"] * 67 / 100)
+                                                   * d["averageRepairValue"] * 38 / 100)

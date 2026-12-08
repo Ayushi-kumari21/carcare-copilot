@@ -46,6 +46,7 @@ ADDED_COLUMNS = [
     ("alerts_sent", "followed_up", "INTEGER NOT NULL DEFAULT 0"),
     ("alerts_sent", "called_at", "TEXT"),
     ("alerts_sent", "call_outcome", "TEXT"),
+    ("vehicles", "odometer_before", "INTEGER"),
 ]
 
 

@@ -178,7 +178,10 @@ def roi_defaults(db: sqlite3.Connection, store: str) -> dict:
     n_book = db.execute(f"SELECT COUNT(*) FROM bookings WHERE status != 'cancelled'{w}", args).fetchone()[0]
     n_decl = db.execute(f"SELECT COUNT(*) FROM declines WHERE 1=1{w}", args).fetchone()[0]
     decline_rate = round(100 * n_decl / (n_decl + n_book)) if (n_decl + n_book) else 30
-    recovery = honesty(db, store)["score"] or 50
+    # Share of declined jobs that came back and were booked (open ones count as not won back yet).
+    # Not the honesty score: that only counts customers told "safe to wait", so it would overstate this.
+    won = db.execute(f"SELECT COUNT(*) FROM declines WHERE outcome = 'recovered'{w}", args).fetchone()[0]
+    recovery = round(100 * won / n_decl) if n_decl else 30
     defaults = {"monthlyRepairOrders": ROI_MONTHLY_ROS_DEFAULT,
                 "declineRatePercent": decline_rate,
                 "averageRepairValue": round(avg or 200),
@@ -191,7 +194,7 @@ def roi_defaults(db: sqlite3.Connection, store: str) -> dict:
                                            * defaults["averageRepairValue"] * recovery / 100),
         "sources": {"monthlyRepairOrders": "assumption (typical mid-size dealer)",
                     "declineRatePercent": "demo data", "averageRepairValue": "demo data",
-                    "recoveryRatePercent": "honesty score (demo data)"},
+                    "recoveryRatePercent": "declined jobs won back so far (demo data)"},
     }
 
 
