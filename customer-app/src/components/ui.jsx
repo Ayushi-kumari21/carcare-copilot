@@ -6,10 +6,11 @@ export const URGENCY = {
   low: { label: 'Can wait', color: 'var(--green)', bg: 'var(--green-bg)', icon: '✓' },
 }
 
-export function UrgencyBadge({ level }) {
-  const u = URGENCY[level]
+// overdue: past its due point but not a safety emergency, so say "Overdue" rather than "Soon".
+export function UrgencyBadge({ level, overdue = false }) {
+  const u = overdue && level !== 'critical' && level !== 'low' ? { ...URGENCY.high, label: 'Overdue' } : URGENCY[level]
   return (
-    <span className={'badge badge-' + level} style={{ color: u.color, background: u.bg }}>
+    <span className={'badge badge-' + (overdue && level !== 'critical' && level !== 'low' ? 'high' : level)} style={{ color: u.color, background: u.bg }}>
       <span className="badge-icon" style={{ background: u.color }}>{u.icon}</span>{u.label}
     </span>
   )

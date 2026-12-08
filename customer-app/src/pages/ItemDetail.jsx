@@ -55,6 +55,8 @@ export default function ItemDetail() {
   }
 
   const wear = parseWear(item.finding)
+  // Waiting costs nothing extra (same price as today): show it calm, not alarming.
+  const noExtra = skip && skip.max <= item.costNow && ['medium', 'low'].includes(item.urgency)
   const selectedOpt = options.find((o) => o.id === selected)
   // Good / Better / Best by price (only when there are exactly three options).
   const byPrice = [...options].sort((a, b) => a.price - b.price).map((o) => o.id)
@@ -68,7 +70,7 @@ export default function ItemDetail() {
       <div className="item-head">
         <div>
           <h1>{item.icon} {item.name}</h1>
-          <div className="row"><UrgencyBadge level={item.urgency} />{item.locked && <span className="safety"><Icon name="lock" size={13} /> Safety item</span>}</div>
+          <div className="row"><UrgencyBadge level={item.urgency} overdue={/^overdue/i.test(item.dueText || '')} />{item.locked && <span className="safety"><Icon name="lock" size={13} /> Safety item</span>}</div>
         </div>
         <div className="item-tiles">
           {item.milesLeft != null && <div className="item-tile"><span>Miles left</span><b>{item.milesLeft > 0 ? `~${item.milesLeft.toLocaleString()}` : 'Overdue'}</b></div>}
@@ -97,7 +99,7 @@ export default function ItemDetail() {
           <div className="price-steps" role="group" aria-label="Cost if you wait">
             <div className="pstep today">
               <span className="pstep-when">Today</span>
-              <b>{money(item.costNow)}</b>
+              <b>{money(selectedOpt?.price ?? item.costNow)}</b>
             </div>
             {MONTHS.map((m, i) => {
               const c = item.skipCost[m]
@@ -110,9 +112,9 @@ export default function ItemDetail() {
               )
             })}
           </div>
-          <div className="skip-box">
+          <div className={'skip-box' + (noExtra ? ' calm' : '')}>
             <div>If you wait <b>{months} month{months > 1 ? 's' : ''}</b>:</div>
-            <div className="big red">{skip.min === skip.max ? money(skip.min) : `${money(skip.min)} – ${money(skip.max)}`}</div>
+            <div className={'big ' + (noExtra ? 'green' : 'red')}>{skip.min === skip.max ? money(skip.min) : `${money(skip.min)} – ${money(skip.max)}`}</div>
             <div className="small">{skip.risk}</div>
           </div>
         </Card>
