@@ -25,7 +25,7 @@ export default function ServiceHistory({ items, lastService, onChanged }) {
     ...items.filter((i) => i.source?.date && i.source.type !== 'estimate').map((i) => ({
       key: 'item-' + i.id, date: i.source.date, kind: i.source.type,
       title: `${i.name} ${i.source.type === 'measured' ? 'checked' : 'serviced'}`,
-      sub: `${i.source.dealer || 'Service record'}${i.source.type === 'measured' && i.finding ? ` · ${shortFinding(i.finding)}` : ''}`,
+      sub: `${i.source.dealer || 'Service record'}${i.source.repairOrder ? ` · ${i.source.repairOrder}` : ''}${i.source.type === 'measured' && i.finding ? ` · ${shortFinding(i.finding)}` : ''}`,
     })),
   ].filter((e) => e.date).sort((a, b) => b.date.localeCompare(a.date))
   // One entry per day + place is enough for "serviced" records from the same visit.
@@ -69,6 +69,7 @@ export default function ServiceHistory({ items, lastService, onChanged }) {
         <button className="link small" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show less' : `Show all ${pastUnique.length}`}</button>
       )}
       {lastService && <p className="small muted history-foot">Last full service: {fmtDate(lastService)}</p>}
+      <p className="small muted history-foot dms-note"><Icon name="database" size={13} /> Repair orders from the dealer system (DMS). This prototype uses sample DMS data.</p>
     </Card>
   )
 }

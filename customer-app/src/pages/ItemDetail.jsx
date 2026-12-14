@@ -85,7 +85,8 @@ export default function ItemDetail() {
         <div className="label">What we found</div>
         <p>{item.finding}</p>
         {wear && <WearMeter {...wear} />}
-        {item.source?.label && <p className="source-label"><Icon name={item.source.type === 'estimate' ? 'ruler' : 'wrench'} size={14} /> {item.source.label}</p>}
+        {item.source?.label && <p className="source-label"><Icon name={item.source.type === 'estimate' ? 'ruler' : 'wrench'} size={14} /> {item.source.label}
+          {item.source.repairOrder && <span className="ro-chip" title={item.source.system}>Repair order {item.source.repairOrder} · sample DMS data</span>}</p>}
         {item.dueText && <p><b>When:</b> {item.dueText}</p>}
         <p className="muted">{item.why}</p>
         {item.advice && <p className="advice"><Icon name="bulb" /> {item.advice}</p>}

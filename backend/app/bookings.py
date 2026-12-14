@@ -13,7 +13,7 @@ import json
 import sqlite3
 from datetime import date, datetime, timedelta
 
-from app import health, health_card, notify
+from app import dms, health, health_card, notify
 from app.seed import SLOT_TIMES, _slot_label, slot_at
 
 OPEN_DAYS = 7
@@ -266,6 +266,7 @@ def book(db: sqlite3.Connection, vin: str, slot_id: str, items: list[dict], pick
             f"CarCare: {'moved to' if old else 'booked'} {label} at {dealer['name']}. Total ${total}. Ref {bid}."
             + (f" Free pickup at {pickup_time(slot_id)}." if pickup else ""), urgency, "booking", stamp)
 
+    dms.send_appointment(db, bid, "move" if old else "create", stamp)
     view = booking_view(db, db.execute("SELECT * FROM bookings WHERE id = ?", (bid,)).fetchone())
     view["promisesKept"] = len(kept)
     return view
@@ -283,6 +284,7 @@ def cancel(db: sqlite3.Connection, vin: str, booking_id: str) -> dict:
     customer = _customer(db, vin)
     _record(db, customer, row["dealer_id"], "email", f"Cancelled: {row['slot']}",
             f"Your booking {booking_id} on {row['slot']} is cancelled.", None, "booking", _stamp(db))
+    dms.send_appointment(db, booking_id, "cancel", _stamp(db))
     return booking_view(db, db.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone())
 
 
