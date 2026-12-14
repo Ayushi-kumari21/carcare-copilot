@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   getDealerStores, getDealerSummary, getDealerBookings, getDealerDeclines, getDealerPromises, getDealerRoiDefaults, fmtDate,
-  getDealerCalls, logDealerCall,
+  getDealerCalls, logDealerCall, getDealerDataSources,
 } from '../api'
 import { useApp } from '../AppState'
 import { Card, Spinner, money } from '../components/ui'
@@ -30,11 +30,11 @@ export default function DealerConsole() {
 
   const load = useCallback(async () => {
     try {
-      const [summary, bookings, declines, promises, upcoming, calls] = await Promise.all([
+      const [summary, bookings, declines, promises, upcoming, calls, sources] = await Promise.all([
         getDealerSummary(store), getDealerBookings(store, status), getDealerDeclines(store), getDealerPromises(store),
-        getDealerBookings(store, 'confirmed'), getDealerCalls(store),
+        getDealerBookings(store, 'confirmed'), getDealerCalls(store), getDealerDataSources(store).catch(() => null),
       ])
-      setData({ summary, bookings, declines, promises, upcoming, calls }); setUpdatedAt(new Date()); setError('')
+      setData({ summary, bookings, declines, promises, upcoming, calls, sources }); setUpdatedAt(new Date()); setError('')
     } catch (e) { setError(e.message) }
   }, [store, status])
 
@@ -47,7 +47,7 @@ export default function DealerConsole() {
 
   if (error && !data) return <p className="error">{error}</p>
   if (!data) return <Spinner text="Loading the dealer console…" />
-  const { summary: s, bookings, declines, promises, upcoming, calls } = data
+  const { summary: s, bookings, declines, promises, upcoming, calls, sources } = data
 
   return (
     <div className="dealer">
@@ -159,9 +159,57 @@ export default function DealerConsole() {
         </Card>
 
         <Roi store={store} />
+
+        {sources && <DataSources data={sources} showStore={store === 'all'} />}
       </div>
     </div>
   )
+}
+
+// Where the numbers come from, and what the app sent to the dealer's scheduler (DMS).
+// The DMS connector runs on sample data in this prototype, and the panel says so.
+function DataSources({ data, showStore }) {
+  const [open, setOpen] = useState(null)
+  return (
+    <Card className="dealer-full sources-card">
+      <div className="row between wrap">
+        <h2>Data sources</h2>
+        <span className="small muted">The app reads from and writes back to the dealer system (DMS) through one connector.</span>
+      </div>
+      <div className="sources-grid">
+        <ul className="source-list">
+          {data.sources.map((x) => (
+            <li key={x.id}>
+              <div className="row between"><b>{x.name}</b><span className={'mode-pill ' + x.mode}>{x.modeText}</span></div>
+              <div className="small muted">{x.detail}</div>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <div className="label">Sent to the dealer's scheduler (DMS) · {data.sent.count}</div>
+          {data.sent.latest.length === 0 && <p className="small muted">Nothing sent yet. New bookings, moves and cancels appear here.</p>}
+          <ul className="sync-list">
+            {data.sent.latest.map((r) => (
+              <li key={r.id}>
+                <button className="sync-row" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
+                  <span><b>{r.actionText}</b> · {r.bookingId} · {r.record.customer}{showStore ? ` · ${r.dealer}` : ''}</span>
+                  <span className="small muted nowrap">{fmtStamp(r.at)} <span className="mode-pill sample">Sample</span></span>
+                </button>
+                {open === r.id && <pre className="sync-record">{JSON.stringify(r.record, null, 2)}</pre>}
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">With a live connector these records go to the DMS (for example, Tekion) instead of this sample log.</p>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+// "2026-12-14T13:05:00" -> "Dec 14, 1:05 PM"
+function fmtStamp(t) {
+  const d = new Date(t)
+  return isNaN(d) ? t : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
 function statusLabel(s) {

@@ -109,7 +109,8 @@ Items come most urgent first. One `ITEM`:
  "canDefer": false,
  "finding": "Pads measured 3.1 mm at the last visit (replace at 3 mm, new pads are 10 mm).",
  "source": {"type": "measured", "label": "Measured at Apex Honda on Nov 15, 2026",
-            "dealer": "Apex Honda", "date": "2026-11-15"},
+            "dealer": "Apex Honda", "date": "2026-11-15",
+            "repairOrder": "RO-77172", "system": "Dealer system (DMS) · Sample data"},
  "why": "Worn pads increase stopping distance and can damage the rotors.",
  "milesLeft": 100, "daysLeft": 4, "dueText": "About 100 miles left (about 4 days).",
  "advice": "Replace now. This affects your safety, so we won't suggest waiting.",
@@ -131,6 +132,8 @@ Items come most urgent first. One `ITEM`:
 - `skipCost` drives the 1 / 3 / 6 month slider.
 - `source.type`: `measured` (checked at a visit), `record` (from service history) or `estimate`
   (new car, guessed from mileage). Show `source.label` small under the finding.
+- `source.repairOrder`: the repair order in the dealer system (DMS) the finding came from; one visit = one RO,
+  so items checked together share it. `null` for estimates. Sample data in this prototype (see `app/dms.py`).
 
 ### `GET /api/vehicle/{vin}/items/{item_id}/options?budget=150`
 Leave out `budget` to just list everything. With a budget:
@@ -362,3 +365,20 @@ or put off, oldest alert first: `[{"alertId", "customer", "phone", "vin", "car",
 `POST /api/dealer/calls/{alertId}` with `{"outcome": "booked" | "call_back" | "no_answer" | "declined"}` logs the call.
 `booked` books the item on the call (first free time, free pickup, confirmation in the Outbox); `booked` and `declined` take the owner off the list. The owner's health card banner shows
 `advisorCall: {"status": "pending" | "missed" | "called", "text": "Your advisor at Apex Honda will call you today"}`.
+
+### `GET /api/dealer/data-sources?store=all`
+Where the app's data comes from, and the latest appointments sent to the dealer's scheduler (DMS).
+Every booking, move and cancel is sent through `app/dms.py`; with the sample connector it is logged with status `sample`.
+```json
+{"sources": [{"id": "dms", "name": "Dealer system (DMS)", "mode": "sample", "modeText": "Sample data", "detail": "…"},
+             {"id": "nhtsa", "mode": "live" | "cached", …}, {"id": "email", "mode": "live" | "outbox", …},
+             {"id": "ai", "mode": "live" | "rules", "modeText": "Live · Gemini", …}],
+ "sent": {"count": 7,
+          "latest": [{"id": 7, "action": "create" | "move" | "cancel", "actionText": "New appointment",
+                      "bookingId": "BK1101", "dealer": "Apex Honda", "status": "sample", "at": "…",
+                      "record": {"appointmentId": "BK1101", "dealerId": "apex", "vin": "…", "customer": "Sarah Miller",
+                                 "start": "2026-12-15T08:00", "jobs": [{"opCode": "BRK-FPAD", "itemId": "brakes",
+                                 "option": "OEM Honda pads", "price": 289}], "estimateTotal": 289,
+                                 "transport": "pickup", "source": "CarCare Copilot"}}]}}
+```
+

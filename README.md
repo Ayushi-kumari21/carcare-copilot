@@ -65,6 +65,8 @@ Open the customer app and the dealer console in two browser tabs (or two windows
 - Recovered revenue, still recoverable revenue, and an **honesty score**: how often "safe to wait" customers came back.
 - Promises to follow up, with the ones due soon highlighted.
 - An ROI calculator that estimates the yearly revenue honest advice can win back for any dealership.
+- **Data sources:** where every number comes from (dealer system, NHTSA, email, AI), and each booking, move
+  and cancel as the appointment record sent back to the dealer's scheduler.
 
 **For the demo**
 - **Simulate time** jumps ahead, expires promises, sends reminders and updates the dealer numbers. **Reset demo** starts fresh.
@@ -111,8 +113,11 @@ Copy `backend/.env.example` to `backend/.env`. The file is ignored by git, so ke
 | Hosting | Vercel (app), Render (backend) |
 | Tests | pytest (backend), including a test that runs the whole demo story |
 
-All prices and service history are sample data for the prototype. In production they would come
-from the dealer's price list and repair-order history.
+**Dealer system (DMS) connector.** Everything the app needs from the dealer's own system goes through one
+module, [`backend/app/dms.py`](backend/app/dms.py): service history (each finding names its repair order),
+the dealer's price list, and appointments sent back to the scheduler. We don't have access to Tekion's APIs,
+so the connector runs on sample data shaped like DMS records, and the app labels it "sample DMS data".
+Going live means one connector with the same functions that calls the DMS; nothing else changes.
 
 More detail: [backend/README.md](backend/README.md) · [API guide](backend/API.md) · [Demo script](backend/DEMO.md) · [App](customer-app/README.md)
 

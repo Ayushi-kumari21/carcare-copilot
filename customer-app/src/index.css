@@ -1030,3 +1030,22 @@ button.pstep:hover { transform: translateY(-1px); }
   /* Demo button: small and out of the way, above the bottom edge */
   .demo-fab { left: .6rem; bottom: .6rem; padding: .35rem .6rem; font-size: .72rem; opacity: .7; }
 }
+
+/* Data sources (dealer console) and DMS labels */
+.sources-grid { display: grid; gap: 1.2rem; margin-top: .6rem; align-items: start; }
+@media (min-width: 960px) { .sources-grid { grid-template-columns: 2fr 3fr; } }
+.source-list, .sync-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.source-list li { border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem; }
+.mode-pill { font-size: .7rem; font-weight: 700; padding: .1rem .5rem; border-radius: 4px; white-space: nowrap; background: #f1f5f9; color: #334155; }
+.mode-pill.live { background: var(--green-bg); color: #166534; }
+.mode-pill.sample { background: #fef3c7; color: #92400e; }
+.mode-pill.cached, .mode-pill.outbox, .mode-pill.rules { background: #f1f5f9; color: var(--muted); }
+.sync-list { margin: .5rem 0; }
+.sync-row { width: 100%; display: flex; justify-content: space-between; gap: .6rem; align-items: center; text-align: left;
+  flex-wrap: wrap; background: none; border: 1px solid var(--border); border-radius: 8px; padding: .45rem .7rem; cursor: pointer; font: inherit; color: inherit; }
+.sync-row:hover { background: #f8fafc; }
+.sync-record { margin: .3rem 0 0; padding: .6rem .8rem; background: #0f172a; color: #e2e8f0; border-radius: 8px;
+  font-size: .72rem; max-height: 260px; overflow: auto; }
+.ro-chip { display: table; margin: .25rem 0 0 1.2rem; font-size: .7rem; font-weight: 600; padding: .05rem .4rem;
+  border-radius: 4px; background: #fef3c7; color: #92400e; }
+.dms-note .ic { vertical-align: -2px; margin-right: .2rem; }
