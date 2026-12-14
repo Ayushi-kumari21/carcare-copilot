@@ -108,7 +108,7 @@ def sources(db: sqlite3.Connection, store: str) -> dict:
              "detail": "Booking confirmations, alerts and reminders." if email
                        else "Messages are saved to the in-app Outbox; real email is off on this server."},
             {"id": "ai", "name": "AI assistant", "mode": "live" if provider else "rules",
-             "modeText": {"claude": "Live · Claude", "gemini": "Live · Gemini"}.get(provider, "Rules only"),
+             "modeText": "Live" if provider else "Rules only",
              "detail": "Techy answers only from this car's record, and photo reading for warning lights."},
         ],
         "sent": {

@@ -372,7 +372,7 @@ Every booking, move and cancel is sent through `app/dms.py`; with the sample con
 ```json
 {"sources": [{"id": "dms", "name": "Dealer system (DMS)", "mode": "sample", "modeText": "Sample data", "detail": "…"},
              {"id": "nhtsa", "mode": "live" | "cached", …}, {"id": "email", "mode": "live" | "outbox", …},
-             {"id": "ai", "mode": "live" | "rules", "modeText": "Live · Gemini", …}],
+             {"id": "ai", "mode": "live" | "rules", "modeText": "Live", …}],
  "sent": {"count": 7,
           "latest": [{"id": 7, "action": "create" | "move" | "cancel", "actionText": "New appointment",
                       "bookingId": "BK1101", "dealer": "Apex Honda", "status": "sample", "at": "…",
