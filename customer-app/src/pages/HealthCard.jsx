@@ -9,7 +9,13 @@ import ServiceCenterRow from '../components/ServiceCenterRow'
 import ServiceHistory from '../components/ServiceHistory'
 import { Card, Spinner, UrgencyBadge, URGENCY, Ring, Icon, money } from '../components/ui'
 
-const TONE_TITLE = { red: 'Needs attention now', amber: 'A few things due soon', green: 'Looking good' }
+// Title says how many items need action, so it never reads against the score ("3/5 on track" + "Needs attention").
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const toneTitle = (tone, nowCount, soonCount) => ({
+  red: soonCount ? `${nowCount} to fix now, ${soonCount} due soon` : `${plural(nowCount, 'item needs', 'items need')} fixing now`,
+  amber: `${plural(soonCount, 'item is', 'items are')} due soon`,
+  green: 'Everything is on track',
+}[tone])
 const TONE_TEXT = { red: 'var(--red)', amber: 'var(--orange)', green: 'var(--green)' }
 
 export default function HealthCard() {
@@ -30,6 +36,12 @@ export default function HealthCard() {
   const total = data.items.length
   const onTrack = total - open.filter((i) => ['critical', 'high'].includes(i.urgency)).length
   const tone = open.some((i) => i.urgency === 'critical') ? 'red' : open.some((i) => i.urgency === 'high') ? 'amber' : 'green'
+  const nowCount = open.filter((i) => i.urgency === 'critical').length
+  const soonCount = open.filter((i) => i.urgency === 'high').length
+  // The rest, in the same words as the legend and the badges (Plan it, Can wait)
+  const rest = ['medium', 'low']
+    .filter((l) => data.summary?.[l]).map((l) => `${data.summary[l]} ${URGENCY[l].label.toLowerCase()}`).join(' · ')
+  const breakdown = rest && (tone === 'green' ? rest : `The rest: ${rest}`)
 
   return (
     <div className="health-dash">
@@ -66,12 +78,12 @@ export default function HealthCard() {
       {/* Analysis first: the score and the key numbers */}
       <Card className="health-ring-card hd-ring">
         <Ring value={total ? onTrack / total : 1} tone={tone}>
-          <b>{onTrack}/{total}</b><span>on track</span>
+          <b>{onTrack}/{total}</b><span>items OK</span>
         </Ring>
         <div>
           <div className="label">Health score</div>
-          <div className="ring-title" style={{ color: TONE_TEXT[tone] }}>{TONE_TITLE[tone]}</div>
-          {data.summary && <p className="summary">{data.summary.text}</p>}
+          <div className="ring-title" style={{ color: TONE_TEXT[tone] }}>{toneTitle(tone, nowCount, soonCount)}</div>
+          {breakdown && <p className="summary">{breakdown}</p>}
         </div>
       </Card>
       <div className="stats hd-stats">
