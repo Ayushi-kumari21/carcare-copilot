@@ -7,11 +7,11 @@ import json
 import sqlite3
 from datetime import date
 
-from app import health, nhtsa
+from app import dms, health, nhtsa
 from app.privacy import mask_email, mask_phone
 
-COST_NOTE = ("Sample prices for the prototype. In production, prices come from the dealer's "
-             "price list and repair-order history.")
+COST_NOTE = ("Prices come from the service center's price list in the dealer system (DMS). "
+             "This prototype uses sample DMS data.")
 
 
 def today(db: sqlite3.Connection) -> date:
@@ -35,8 +35,7 @@ def dealer_of(db, vin) -> str:
 
 def _options(db, dealer_id, item_id):
     """All options at this dealer, best quality first, labelled so customers can compare."""
-    rows = db.execute("SELECT * FROM part_options WHERE dealer_id = ? AND item_id = ? ORDER BY sort_order",
-                      (dealer_id, item_id)).fetchall()
+    rows = dms.price_list(db, dealer_id, item_id)
     if not rows:
         return []
     cheapest = min(r["price"] for r in rows)
@@ -90,7 +89,9 @@ def source_view(db, row) -> dict:
         label = f"From your service record {at}".strip() if at else "From your service record"
     else:
         label = "Estimate from your mileage. We'll check it at your next visit."
-    return {"type": kind, "label": label, "dealer": dealer, "date": row["checked_on"]}
+    ro = dms.repair_order(row["vin"], row["checked_by"], row["checked_on"]) if kind != "estimate" else None
+    return {"type": kind, "label": label, "dealer": dealer, "date": row["checked_on"],
+            "repairOrder": ro, "system": dms.CONNECTOR["name"] + " · " + dms.CONNECTOR["modeText"] if ro else None}
 
 
 def item_view(db, car, row, on: date) -> dict:

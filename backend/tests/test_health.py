@@ -64,7 +64,7 @@ def test_card_top_section(client):
     assert card["odometer"] == 48230
     assert card["summary"]["text"] == "1 critical · 1 high · 1 medium · 2 can wait"
     assert card["openRecalls"]["count"] == 5
-    assert "Sample prices" in card["costNote"]
+    assert "sample DMS data" in card["costNote"]
 
 
 def test_costs_match_customer_app(client):
@@ -245,9 +245,23 @@ def test_old_database_gets_per_dealer_prices(tmp_path):
 def test_each_item_says_where_its_data_comes_from(client):
     items = by_id(get_card(client))           # today = 2026-12-02
     assert items["brakes"]["source"] == {"type": "measured", "label": "Measured at Apex Honda on Nov 14, 2026",
-                                         "dealer": "Apex Honda", "date": "2026-11-14"}
+                                         "dealer": "Apex Honda", "date": "2026-11-14",
+                                         "repairOrder": items["brakes"]["source"]["repairOrder"],
+                                         "system": "Dealer system (DMS) · Sample data"}
     assert items["oil"]["source"]["type"] == "record"
     assert items["oil"]["source"]["label"] == "From your service record at Apex Honda on May 16, 2026"
+
+
+def test_findings_name_their_repair_order(client):
+    """Items checked on the same visit share one repair order, like in a real DMS; estimates have none."""
+    items = by_id(get_card(client))
+    ros = {i: v["source"]["repairOrder"] for i, v in items.items()}
+    assert ros["brakes"].startswith("RO-") and len(ros["brakes"]) == 8
+    assert ros["brakes"] == ros["battery"]          # both measured at Apex Honda on the same day
+    assert ros["oil"] != ros["brakes"]
+    for v in items.values():
+        if v["source"]["type"] == "estimate":
+            assert v["source"]["repairOrder"] is None
 
 
 # ---------- every demo owner has a real card; waiting never looks cheaper ----------

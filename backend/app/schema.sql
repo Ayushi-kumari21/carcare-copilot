@@ -224,6 +224,18 @@ CREATE TABLE IF NOT EXISTS app_clock (
     updated_at  TEXT NOT NULL
 );
 
+-- Bookings sent to the dealer's system (DMS) scheduler: new, moved or cancelled appointments.
+-- status 'sample' = logged only (sample connector); a real connector would store 'sent' or 'failed'.
+CREATE TABLE IF NOT EXISTS dms_sync (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    dealer_id   TEXT NOT NULL REFERENCES dealers(id),
+    booking_id  TEXT NOT NULL,
+    action      TEXT NOT NULL CHECK (action IN ('create', 'move', 'cancel')),
+    payload     TEXT NOT NULL,                  -- JSON appointment record (see dms.appointment)
+    status      TEXT NOT NULL DEFAULT 'sample' CHECK (status IN ('sample', 'sent', 'failed')),
+    created_at  TEXT NOT NULL
+);
+
 -- Indexes so the dealer dashboard filters by dealer quickly.
 CREATE INDEX IF NOT EXISTS idx_customers_dealer ON customers(dealer_id);
 CREATE INDEX IF NOT EXISTS idx_declines_dealer  ON declines(dealer_id);

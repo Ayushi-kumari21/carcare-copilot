@@ -372,6 +372,9 @@ def _seed_background(conn, rng: random.Random, today: date) -> None:
                 conn.execute("UPDATE declines SET outcome='lost', resolved_at=? WHERE id=?",
                              (_dt(declined_on + timedelta(days=60), 12), decline_id))
 
+    from app import dms
+    dms.backfill(conn)          # upcoming bookings were sent to the dealer's scheduler when made
+
 
 def reset(db_path=None, today: date | None = None) -> None:
     """Wipe everything and rebuild the demo from scratch (used by Reset Demo)."""

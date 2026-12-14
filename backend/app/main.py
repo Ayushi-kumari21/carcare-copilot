@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import config
-from app import ai, alerts, auth, bookings, notify, copilot, dealer, deferrals, demo, health_card, nhtsa, warning_lights
+from app import ai, alerts, auth, bookings, notify, copilot, dealer, deferrals, demo, dms, health_card, nhtsa, warning_lights
 from app.db import EXPECTED_TABLES, get_db, init_db, list_tables
 from app.privacy import mask_email, mask_phone
 from app.schedule import create_default_items
@@ -540,3 +540,10 @@ def dealer_record_call(alert_id: int, body: CallIn, db=Depends(get_db)):
 def dealer_roi(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
     """Starting values for the ROI calculator sliders."""
     return dealer.roi_defaults(db, store)
+
+
+@app.get("/api/dealer/data-sources", tags=["dealer"])
+def dealer_data_sources(store: Store = Query(default="all", description=STORE_HELP), db=Depends(get_db)):
+    """Where the app's data comes from (DMS, NHTSA, email, AI), and the latest appointments
+    sent to the dealer's scheduler. The DMS connector uses sample data in this prototype."""
+    return dms.sources(db, store)

@@ -506,5 +506,7 @@ export const getDealerPromises = (store) => dealer('promises', store)
 export const getDealerRoiDefaults = (store) => dealer('roi-defaults', store)
 // Call today: critical safety alerts the service advisor phones about. outcome: booked | call_back | no_answer | declined
 export const getDealerCalls = (store) => dealer('calls', store)
+// Where the data comes from (DMS sample data, NHTSA, email, AI) and the latest appointments sent to the DMS scheduler.
+export const getDealerDataSources = (store) => dealer('data-sources', store)
 export const logDealerCall = (alertId, outcome) =>
   http(`/api/dealer/calls/${alertId}`, { method: 'POST', body: JSON.stringify({ outcome }) })
